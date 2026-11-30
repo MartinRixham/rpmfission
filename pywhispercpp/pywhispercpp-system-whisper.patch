@@ -1,5 +1,5 @@
---- pywhispercpp-1.5.1.orig/CMakeLists.txt	2026-11-16 12:11:59.845828739 +0000
-+++ pywhispercpp-1.5.1/CMakeLists.txt	2026-11-16 12:11:59.846922659 +0000
+--- pywhispercpp-1.5.2.orig/CMakeLists.txt
++++ pywhispercpp-1.5.2/CMakeLists.txt
 @@ -1,8 +1,10 @@
 -cmake_minimum_required(VERSION 3.4...3.18)
 +cmake_minimum_required(VERSION 3.18)

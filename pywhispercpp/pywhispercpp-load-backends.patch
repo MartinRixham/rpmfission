@@ -1,14 +1,14 @@
---- pywhispercpp-1.5.1.orig/src/main.cpp	2026-11-16 12:11:59.850276461 +0000
-+++ pywhispercpp-1.5.1/src/main.cpp	2026-11-16 12:11:59.859152821 +0000
+--- pywhispercpp-1.5.2.orig/src/main.cpp
++++ pywhispercpp-1.5.2/src/main.cpp
 @@ -16,6 +16,7 @@
  #include <pybind11/numpy.h>
  
  #include "whisper.h"
 +#include "ggml-backend.h"
  
+ #include <stdexcept>
  
- #define STRINGIFY(x) #x
-@@ -851,6 +852,10 @@
+@@ -860,6 +861,10 @@
  ////////////
  
  PYBIND11_MODULE(_pywhispercpp, m) {

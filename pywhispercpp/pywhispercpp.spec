@@ -3,8 +3,9 @@
 # replaces Fedora's python3-pywhispercpp, which bundles a CPU-only
 # whisper.cpp tuned for the build machine's CPU (GGML_NATIVE).
 #
-# The sdist bundles whisper.cpp and pybind11 as git submodules; both are
-# removed, except a small test model for the tests.
+# Built from the GitHub tag rather than the PyPI sdist, which can lag behind
+# a release. The tag's whisper.cpp and pybind11 git submodules are empty; the
+# small test model the tests use is taken from whisper.cpp instead.
 
 %global pypi_name pywhispercpp
 
@@ -15,13 +16,15 @@
 %undefine _debugsource_packages
 
 Name:           %{pypi_name}
-Version:        1.5.1
-Release:        2%{?dist}
+Version:        1.5.2
+Release:        1%{?dist}
 Summary:        Python bindings for whisper.cpp, accelerated with Vulkan
 
 License:        MIT
 URL:            https://github.com/absadiki/pywhispercpp
-Source0:        https://files.pythonhosted.org/packages/source/p/%{pypi_name}/%{pypi_name}-%{version}.tar.gz
+Source0:        %{url}/archive/v%{version}/%{pypi_name}-%{version}.tar.gz
+# The test model, as in the whisper.cpp submodule
+Source1:        https://github.com/ggml-org/whisper.cpp/raw/v1.9.6/models/for-tests-ggml-tiny.en.bin
 
 # Build against the installed whisper.cpp and pybind11 rather than the git
 # submodules, with an RPATH to whisper's private library directory
@@ -56,10 +59,13 @@ pywhispercpp provides Python bindings for whisper.cpp with a simple Pythonic
 API on top of it. This build uses the whisper package's whisper.cpp, which
 runs on the GPU through Vulkan where there is a Vulkan driver.
 
+# setuptools-scm reads the version from git, which the tarball lacks: it is
+# given in SETUPTOOLS_SCM_PRETEND_VERSION
+
 %prep
 %autosetup -p1 -n %{pypi_name}-%{version}
-mv whisper.cpp/models/for-tests-ggml-tiny.en.bin tests/
-rm -r whisper.cpp pybind11
+rmdir whisper.cpp pybind11
+cp -p %{SOURCE1} tests/
 sed -i 's|\./whisper\.cpp/models/|./tests/|' tests/test_c_api.py
 # repairwheel bundles libraries into the wheel; it is not packaged, and not
 # wanted
@@ -68,9 +74,11 @@ sed -i '/"repairwheel",/d' pyproject.toml
 find pywhispercpp -name '*.py' -exec sed -i '/^#!/d' {} +
 
 %generate_buildrequires
+export SETUPTOOLS_SCM_PRETEND_VERSION=%{version}
 %pyproject_buildrequires
 
 %build
+export SETUPTOOLS_SCM_PRETEND_VERSION=%{version}
 # setup.py passes CMAKE_ARGS on to CMake
 export CMAKE_ARGS="-Dwhisper_DIR=%{_libdir}/whisper/cmake/whisper"
 %pyproject_wheel
@@ -95,6 +103,10 @@ rm %{buildroot}%{_bindir}/pwcpp-{assistant,gui,livestream,recording}
 %{_bindir}/pwcpp
 
 %changelog
+* Mon Nov 30 2026 Martin Rixham <martin.rixham@gmail.com> - 1.5.2-1
+- Update to 1.5.2
+- Build from the GitHub tag, as 1.5.2 is not on PyPI
+
 * Wed Nov 25 2026 Martin Rixham <martin.rixham@gmail.com> - 1.5.1-2
 - Rebuild for whisper 1.9.6, whose ggml libraries have soname 1
 
