@@ -38,7 +38,6 @@ which Fedora builds for x86_64 only.
 | ------- | -------- |
 | [astronvim](astronvim/astronvim.spec) (AstroNvim as the system-wide Neovim config) | https://astronvim.com |
 | [avd-fw-freeworld](avd-fw-freeworld/avd-fw-freeworld.spec) | https://github.com/AsahiLinux/avd-fw |
-| [bijiben](bijiben/bijiben.spec) | https://gitlab.gnome.org/MartinRixham/bijiben |
 | [droid-sans-mono-nerd-fonts](droid-sans-mono-nerd-fonts/droid-sans-mono-nerd-fonts.spec) | https://github.com/ryanoasis/nerd-fonts |
 | [fairydust-kernel](fairydust-kernel/fairydust-kernel.spec) (Asahi's `kernel-16k`, with DisplayPort over USB-C) | https://github.com/AsahiLinux/linux |
 | [ffmpeg](ffmpeg/ffmpeg.spec) (Fedora 45 and later) | https://ffmpeg.org/ |
@@ -314,10 +313,8 @@ pre-release) is newer than the spec's `Version`, it keeps an issue titled
 `<name>: newer version available` open, with a checklist for the update, and
 the workflow run fails. The issue closes itself once the spec is up to date.
 Packages with no GitHub releases,
-such as tui-torrent, are skipped, as are those hosted elsewhere: bijiben,
-ffmpeg, ffmpeg8, x264 and x265 are updated by hand. bijiben's tarball is made from its
-git tag by `sources.sh`, so a bump changes the `tag` and `commit` at the top of
-its spec rather than `sources`. mozilla-vpn also needs three of upstream's git submodules,
+such as tui-torrent, are skipped, as are those hosted elsewhere: ffmpeg,
+ffmpeg8, x264 and x265 are updated by hand. mozilla-vpn also needs three of upstream's git submodules,
 which the tag's tarball leaves out: a bump updates the commits at the top of
 its spec to those the new tag pins (`sources.sh` fails until they match),
 along with their checksums, and its `nftables_version` to that of
