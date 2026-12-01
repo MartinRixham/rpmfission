@@ -1,16 +1,39 @@
+diff -ruN a/src/lib/components/SettingsDialog.svelte b/src/lib/components/SettingsDialog.svelte
+--- a/src/lib/components/SettingsDialog.svelte
++++ b/src/lib/components/SettingsDialog.svelte
+@@ -137,19 +137,6 @@
+               class="setting-switch"
+             />
+           </label>
+-
+-          <label class="setting-row">
+-            <div class="setting-text">
+-              <span class="setting-label">{$t('settings.autoCheckUpdates')}</span>
+-              <span class="setting-hint">{$t('settings.autoCheckUpdatesHint')}</span>
+-            </div>
+-            <input
+-              type="checkbox"
+-              checked={$settings.autoCheckUpdates}
+-              onchange={(e) => settings.update((s) => ({ ...s, autoCheckUpdates: e.currentTarget.checked }))}
+-              class="setting-switch"
+-            />
+-          </label>
+         </section>
+ 
+         <section class="settings-section">
 diff -ruN a/src/lib/stores/updater.ts b/src/lib/stores/updater.ts
 --- a/src/lib/stores/updater.ts
 +++ b/src/lib/stores/updater.ts
-@@ -84,6 +84,9 @@
+@@ -73,6 +73,9 @@
   * @param force - when true, bypass the 24h throttle (used by "Check for updates…" menu)
   */
  export async function checkForUpdates(force = false): Promise<void> {
 +  // Updates come from the distribution's package manager, so neither ask
-+  // mdhero.app or GitHub for a newer release nor offer to install one.
++  // GitHub for a newer release nor offer to install one.
 +  return;
    if (import.meta.env.DEV && !force) return;
- 
-   if (!force) {
+   // The automatic daily check can be switched off in Settings (#180). An
+   // explicit "Check for Updates…" is the user asking, so it always runs.
 diff -ruN a/src-tauri/capabilities/desktop.json b/src-tauri/capabilities/desktop.json
 --- a/src-tauri/capabilities/desktop.json
 +++ b/src-tauri/capabilities/desktop.json
@@ -26,8 +49,8 @@ diff -ruN a/src-tauri/capabilities/desktop.json b/src-tauri/capabilities/desktop
 diff -ruN a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
 --- a/src-tauri/src/lib.rs
 +++ b/src-tauri/src/lib.rs
-@@ -70,7 +70,6 @@
-     tauri::Builder::default()
+@@ -113,7 +113,6 @@
+     builder
          .plugin(tauri_plugin_window_state::Builder::default().build())
          .plugin(tauri_plugin_process::init())
 -        .plugin(tauri_plugin_updater::Builder::new().build())
@@ -37,17 +60,17 @@ diff -ruN a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
 diff -ruN a/src-tauri/src/menu.rs b/src-tauri/src/menu.rs
 --- a/src-tauri/src/menu.rs
 +++ b/src-tauri/src/menu.rs
-@@ -11,13 +11,6 @@
-         true,
-         &[
-             &MenuItem::with_id(app, "about", "About MDHero", true, None::<&str>)?,
+@@ -46,13 +46,6 @@
+                 true,
+                 None::<&str>,
+             )?,
 -            &MenuItem::with_id(
 -                app,
 -                "check_updates",
--                "Check for Updates…",
+-                tr(labels, "menu.checkUpdates", "Check for Updates…"),
 -                true,
 -                None::<&str>,
 -            )?,
              &PredefinedMenuItem::separator(app)?,
-             &PredefinedMenuItem::hide(app, None)?,
-             &PredefinedMenuItem::hide_others(app, None)?,
+             &PredefinedMenuItem::hide(app, predefined_label(labels, "menu.hide"))?,
+             &PredefinedMenuItem::hide_others(app, predefined_label(labels, "menu.hideOthers"))?,

@@ -4,7 +4,7 @@
 # rpmfission-srpm-requires: cargo pnpm
 
 Name:           mdhero
-Version:        0.2.10
+Version:        0.2.11
 Release:        1%{?dist}
 Summary:        Markdown viewer and lightweight editor
 
@@ -24,9 +24,10 @@ Source1:        %{name}-%{version}-vendor.tar.xz
 # packages of both architectures
 Source2:        %{name}-%{version}-node_modules.tar.xz
 Source3:        %{name}.desktop
-# Upstream checks mdhero.app and GitHub for a newer release and offers to
-# download and install upstream's own package over this one. dnf updates it
-# here, so drop the check, its menu item and the updater plugin.
+# Upstream checks GitHub for a newer release and offers to download and
+# install upstream's own package over this one. dnf updates it here, so
+# drop the check, its menu item, its switch in Settings and the updater
+# plugin.
 Patch0:         %{name}-no-updater.patch
 
 # node_modules carries the native build tools for these two only
@@ -51,6 +52,8 @@ live reload of files changed by other editors.
 
 %prep
 %autosetup -n %{name}-%{version} -p1 -a2
+# Tests the update check, which Patch0 drops
+rm tests/unit/update-check.test.ts
 cd src-tauri
 tar -xJf %{SOURCE1}
 # Some crates ship executable sources, whose #![...] attributes then pass for
@@ -97,6 +100,10 @@ cd src-tauri
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Tue Dec 01 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.11-1
+- Update to 0.2.11
+- Also drop the switch for the automatic update check
+
 * Wed Nov 25 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.10-1
 - Initial package
 - Drop the update check and in-app updater
