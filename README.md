@@ -53,6 +53,7 @@ which Fedora builds for x86_64 only.
 | [mullvad-containers](mullvad-containers/mullvad-containers.spec) (Mullvad servers in Multi-Account Containers; conflicts with `mozilla-vpn`) | (this repository) |
 | [pywhispercpp](pywhispercpp/pywhispercpp.spec) (Fedora's, built against `whisper`) | https://github.com/absadiki/pywhispercpp |
 | [resvg](resvg/resvg.spec) | https://github.com/linebender/resvg |
+| [tomesole](tomesole/tomesole.spec) (Library Genesis client) | https://github.com/ChrisThoma/tomesole |
 | [tui-torrent](tui-torrent/tui-torrent.spec) | https://github.com/QuintenWiggill/tui-torrent |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
 | [vocalinux](vocalinux/vocalinux.spec) | https://github.com/VocaHQ/vocalinux |
