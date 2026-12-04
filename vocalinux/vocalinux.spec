@@ -7,8 +7,8 @@
 # back to evdev, which works under X11 and Wayland alike.
 
 Name:           vocalinux
-Version:        0.18.6
-Release:        3%{?dist}
+Version:        0.19.0
+Release:        1%{?dist}
 Summary:        Offline voice dictation for Linux
 
 # vocalinux is AGPL-3.0-only; the Silero VAD model it ships
@@ -99,6 +99,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/vocalinux.desktop
 %{_datadir}/icons/hicolor/scalable/apps/vocalinux.svg
 
 %changelog
+* Fri Dec 04 2026 Martin Rixham <martin.rixham@gmail.com> - 0.19.0-1
+- Update to 0.19.0
+
 * Mon Nov 16 2026 Martin Rixham <martin.rixham@gmail.com> - 0.18.6-3
 - Drop the window without a tray; require the AppIndicator extension on GNOME
 

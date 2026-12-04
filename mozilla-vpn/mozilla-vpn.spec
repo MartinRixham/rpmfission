@@ -10,12 +10,12 @@
 # rpmfission-srpm-requires: cargo git-core
 %global boringtun_commit 9a60fd21f4455b657cd27a63a491613e1bae36af
 %global wgtools_commit   139aac59a5ab7da913d4b6dd62692fa90e2ccad4
-%global i18n_commit      9cf4001dea46348453fc95971e37e6e3797c1501
+%global i18n_commit      bbbeaf19517fabe3e13161025eb9524b3f11b9ae
 %global nftables_version 0.1.0
 
 Name:           mozilla-vpn
-Version:        2.40.1
-Release:        2%{?dist}
+Version:        2.41.0
+Release:        1%{?dist}
 Summary:        Mozilla VPN client
 
 # Mozilla VPN itself is MPL-2.0, its Lottie player MIT, and its Inter and
@@ -188,6 +188,9 @@ QT_QPA_PLATFORM=offscreen %{buildroot}%{_bindir}/mozillavpn --version
 %config(noreplace) %{_sysconfdir}/opt/chrome/native-messaging-hosts/mozillavpn.json
 
 %changelog
+* Fri Dec 04 2026 Martin Rixham <martin.rixham@gmail.com> - 2.41.0-1
+- Update to 2.41.0
+
 * Fri Nov 13 2026 Martin Rixham <martin.rixham@gmail.com> - 2.40.1-2
 - Install the Firefox native messaging manifest in %%{_libdir}, where
   Fedora's Firefox looks, so Multi-Account Containers finds the VPN
