@@ -23,6 +23,35 @@ end
 
 vim.opt.rtp:prepend(lazypath)
 
+-- Treesitter parsers from Fedora's libtree-sitter-* packages, used in place of
+-- ones nvim-treesitter would compile, which needs a C compiler. nvim-treesitter
+-- (and AstroNvim, which asks it) counts a parser as installed only when it is
+-- in its install directory, so the system library is linked there as
+-- <lang>.so, with nvim-treesitter's queries for the language beside it, as
+-- its own install would leave them. Nothing is linked where a file already
+-- is, so a parser the user compiles, or links, wins.
+do
+  local site = data .. "/site"
+  local queries = data .. "/lazy/nvim-treesitter/runtime/queries"
+  for _, lang in ipairs { "yaml" } do
+    local lib = vim.fn.glob("/usr/lib64/libtree-sitter-" .. lang .. ".so.[0-9]*", false, true)[1]
+      or vim.fn.glob("/usr/lib/libtree-sitter-" .. lang .. ".so.[0-9]*", false, true)[1]
+    if lib then
+      for _, link in ipairs {
+        { lib, site .. "/parser/" .. lang .. ".so" },
+        -- nvim-treesitter is cloned on first start, so this may point at
+        -- nothing until then
+        { queries .. "/" .. lang, site .. "/queries/" .. lang },
+      } do
+        if not vim.uv.fs_lstat(link[2]) then
+          vim.fn.mkdir(vim.fs.dirname(link[2]), "p")
+          vim.uv.fs_symlink(link[1], link[2])
+        end
+      end
+    end
+  end
+end
+
 if not pcall(require, "lazy") then
   -- stylua: ignore
   vim.api.nvim_echo({ { ("Unable to load lazy from: %s\n"):format(lazypath), "ErrorMsg" }, { "Press any key to exit...", "MoreMsg" } }, true, {})

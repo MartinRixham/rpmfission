@@ -6,7 +6,7 @@
 
 Name:           astronvim
 Version:        6
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        AstroNvim as the system-wide Neovim configuration
 
 License:        MIT
@@ -27,6 +27,8 @@ Recommends:     ripgrep
 Recommends:     fd-find
 Recommends:     tree-sitter-cli
 Recommends:     gcc
+# Parsers the config links in from the system, so they need no compiler
+Requires:       libtree-sitter-yaml
 # The C and C++ language server. The config uses this one rather than
 # Mason's, which has no aarch64 build.
 Recommends:     clang-tools-extra
@@ -54,5 +56,8 @@ install -Dpm 0644 %{SOURCE0} %{buildroot}%{_sysconfdir}/xdg/nvim/init.lua
 %config(noreplace) %{_sysconfdir}/xdg/nvim/init.lua
 
 %changelog
+* Sun Dec 06 2026 Martin Rixham <martin.rixham@gmail.com> - 6-2
+- Use the system yaml treesitter parser, which needs no compiler
+
 * Sun Nov 22 2026 Martin Rixham <martin.rixham@gmail.com> - 6-1
 - Initial package, split out of zellij
