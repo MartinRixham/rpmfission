@@ -6,7 +6,7 @@
 
 Name:           astronvim
 Version:        6
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        AstroNvim as the system-wide Neovim configuration
 
 License:        MIT
@@ -27,7 +27,21 @@ Recommends:     ripgrep
 Recommends:     fd-find
 Recommends:     tree-sitter-cli
 Recommends:     gcc
-# Parsers the config links in from the system, so they need no compiler
+# Parsers the config links in from the system, so they need no compiler.
+# Neovim's own are linked too.
+Requires:       libtree-sitter-bash
+Requires:       libtree-sitter-cmake
+Requires:       libtree-sitter-cpp
+Requires:       libtree-sitter-css
+Requires:       libtree-sitter-go
+Requires:       libtree-sitter-html
+Requires:       libtree-sitter-javascript
+Requires:       libtree-sitter-json
+Requires:       libtree-sitter-python
+Requires:       libtree-sitter-rust
+Requires:       libtree-sitter-toml
+# typescript and tsx
+Requires:       libtree-sitter-typescript
 Requires:       libtree-sitter-yaml
 # The C and C++ language server. The config uses this one rather than
 # Mason's, which has no aarch64 build.
@@ -56,6 +70,10 @@ install -Dpm 0644 %{SOURCE0} %{buildroot}%{_sysconfdir}/xdg/nvim/init.lua
 %config(noreplace) %{_sysconfdir}/xdg/nvim/init.lua
 
 %changelog
+* Sun Dec 06 2026 Martin Rixham <martin.rixham@gmail.com> - 6-3
+- Use Neovim's own treesitter parsers, and more system ones, which need no
+  compiler
+
 * Sun Dec 06 2026 Martin Rixham <martin.rixham@gmail.com> - 6-2
 - Use the system yaml treesitter parser, which needs no compiler
 

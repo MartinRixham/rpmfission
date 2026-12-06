@@ -23,32 +23,53 @@ end
 
 vim.opt.rtp:prepend(lazypath)
 
--- Treesitter parsers from Fedora's libtree-sitter-* packages, used in place of
--- ones nvim-treesitter would compile, which needs a C compiler. nvim-treesitter
--- (and AstroNvim, which asks it) counts a parser as installed only when it is
--- in its install directory, so the system library is linked there as
--- <lang>.so, with nvim-treesitter's queries for the language beside it, as
--- its own install would leave them. Nothing is linked where a file already
--- is, so a parser the user compiles, or links, wins.
+-- Treesitter parsers from the system, used in place of ones nvim-treesitter
+-- would compile, which needs a C compiler: Neovim's own, and Fedora's
+-- libtree-sitter-* packages. nvim-treesitter (and AstroNvim, which asks it)
+-- counts a parser as installed only when it is in its install directory, so
+-- the system library is linked there as <lang>.so, with nvim-treesitter's
+-- queries for the language beside it, as its own install would leave them.
+-- Nothing is linked where a file already is, so a parser the user compiles,
+-- or links, wins. Between them these cover AstroNvim's ensure_installed.
 do
   local site = data .. "/site"
+  -- nvim-treesitter is cloned on first start, so these may point at nothing
+  -- until then
   local queries = data .. "/lazy/nvim-treesitter/runtime/queries"
-  for _, lang in ipairs { "yaml" } do
-    local lib = vim.fn.glob("/usr/lib64/libtree-sitter-" .. lang .. ".so.[0-9]*", false, true)[1]
-      or vim.fn.glob("/usr/lib/libtree-sitter-" .. lang .. ".so.[0-9]*", false, true)[1]
-    if lib then
-      for _, link in ipairs {
-        { lib, site .. "/parser/" .. lang .. ".so" },
-        -- nvim-treesitter is cloned on first start, so this may point at
-        -- nothing until then
-        { queries .. "/" .. lang, site .. "/queries/" .. lang },
-      } do
-        if not vim.uv.fs_lstat(link[2]) then
-          vim.fn.mkdir(vim.fs.dirname(link[2]), "p")
-          vim.uv.fs_symlink(link[1], link[2])
-        end
-      end
+
+  local function link(target, name)
+    if not vim.uv.fs_lstat(name) then
+      vim.fn.mkdir(vim.fs.dirname(name), "p")
+      vim.uv.fs_symlink(target, name)
     end
+  end
+
+  local function find(pattern)
+    for _, dir in ipairs { "/usr/lib64", "/usr/lib" } do
+      local found = vim.fn.glob(dir .. "/" .. pattern, false, true)[1]
+      if found then return found end
+    end
+  end
+
+  local parsers = {}
+  for _, lang in ipairs { "c", "lua", "markdown", "markdown_inline", "query", "vim", "vimdoc" } do
+    parsers[lang] = find("nvim/parser/" .. lang .. ".so")
+  end
+  -- Requires in the spec
+  for _, lang in ipairs {
+    "bash", "cmake", "cpp", "css", "go", "html", "javascript", "json", "python", "rust", "toml", "tsx",
+    "typescript", "yaml",
+  } do
+    parsers[lang] = find("libtree-sitter-" .. lang .. ".so.[0-9]*")
+  end
+
+  for lang, lib in pairs(parsers) do
+    link(lib, site .. "/parser/" .. lang .. ".so")
+    link(queries .. "/" .. lang, site .. "/queries/" .. lang)
+  end
+  -- Queries only, which those of javascript, typescript, tsx and html inherit
+  for _, lang in ipairs { "ecma", "jsx", "html_tags" } do
+    link(queries .. "/" .. lang, site .. "/queries/" .. lang)
   end
 end
 
