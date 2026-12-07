@@ -1,0 +1,51 @@
+#!/usr/bin/python3
+# Adds this repository's Silverblue image to the containers signature policy,
+# requiring a signature by the repository's key, or removes it again:
+#
+#   rpmfission-image-trust add|remove
+#
+# Run by the package's scriptlets. policy.json belongs to containers-common
+# and has no drop-in directory, so the entry is edited in place, keeping
+# every other one, such as Fedora's for Red Hat's registries. A signature
+# names the image's tag, so one for :44 is not accepted for :45.
+#
+# POLICY_JSON overrides the file, for the package's %check.
+import json
+import os
+import sys
+
+IMAGE = "@IMAGE@"
+KEY = "@KEY@"
+
+path = os.environ.get("POLICY_JSON", "/etc/containers/policy.json")
+action = sys.argv[1] if len(sys.argv) == 2 else None
+if action not in ("add", "remove"):
+    sys.exit("usage: rpmfission-image-trust add|remove")
+
+try:
+    with open(path) as f:
+        policy = json.load(f)
+except FileNotFoundError:
+    if action == "remove":
+        sys.exit(0)
+    policy = {"default": [{"type": "insecureAcceptAnything"}]}
+
+docker = policy.setdefault("transports", {}).setdefault("docker", {})
+if action == "add":
+    docker[IMAGE] = [{"type": "signedBy", "keyType": "GPGKeys", "keyPath": KEY}]
+elif IMAGE in docker:
+    del docker[IMAGE]
+    # Not leaving behind the maps that add made
+    if not docker:
+        del policy["transports"]["docker"]
+    if not policy["transports"]:
+        del policy["transports"]
+else:
+    sys.exit(0)
+
+tmp = path + ".rpmfission-tmp"
+with open(tmp, "w") as f:
+    json.dump(policy, f, indent=4)
+    f.write("\n")
+os.chmod(tmp, 0o644)
+os.replace(tmp, path)

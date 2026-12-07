@@ -1,5 +1,6 @@
 # Fedora Silverblue with this repository's ffmpeg in place of Fedora's
-# ffmpeg-free, and the repository enabled, so that the video drivers can be
+# ffmpeg-free, the repository enabled, and rpmfission-image-trust, so that
+# rpm-ostree upgrade only accepts this image signed by the repository's key, so that the video drivers can be
 # layered on top with rpm-ostree install (see README.md). ffmpeg is the only
 # package here that replaces one in Fedora's image; the drivers add to it.
 #

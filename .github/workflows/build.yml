@@ -174,7 +174,7 @@ jobs:
           # Whether to rebuild the Silverblue image (see build-image.yml):
           # when silverblue/ changes (only built and tested, off main), or
           # main builds a package for x86_64 that the image holds (ffmpeg
-          # and its x264 and x265) or that its test layers on it (the video
+          # and its x264 and x265, and rpmfission-image-trust) or that its test layers on it (the video
           # drivers and theirs), so that the image follows a new
           # mesa-freeworld the same day
           image=false
@@ -185,7 +185,7 @@ jobs:
           fi
           if [ "$GITHUB_REF" = refs/heads/main ] && jq -e 'any(.[];
               (.chroot | endswith("-x86_64")) and
-              (.package | test("^(ffmpeg8?|x26[45]|mesa-freeworld|intel-media-driver|video-drivers)$")))' \
+              (.package | test("^(ffmpeg8?|x26[45]|mesa-freeworld|intel-media-driver|video-drivers|rpmfission-image-trust)$")))' \
               <<< "$builds" > /dev/null; then
             image=true
           fi
@@ -355,6 +355,6 @@ jobs:
       !cancelled() && needs.plan.outputs.image == 'true' &&
       contains(fromJSON('["success", "skipped"]'), needs.publish.result)
     permissions:
-      contents: read
+      contents: write
       packages: write
     uses: ./.github/workflows/build-image.yml

@@ -2,7 +2,9 @@ name: Build Silverblue image
 
 # Builds silverblue/Containerfile for each release of FEDORA_RELEASES (in
 # build.yml), on x86_64, tests it with silverblue/test.sh, and on main pushes
-# it to ghcr.io/<owner>/<repo>-silverblue:<release>. A test failure pushes
+# it to ghcr.io/<owner>/<repo>-silverblue:<release>-candidate. The sign job
+# then signs it with the RPM signing key and moves <release> to it (see
+# .github/scripts/sign-image.sh and rpmfission-image-trust). A test failure pushes
 # nothing, so users stay on the last image that passed: in particular one
 # whose mesa has no matching mesa-freeworld in the repository yet, which
 # video-drivers-amd could not be layered on.
@@ -47,6 +49,11 @@ jobs:
       REPO_NAME: ${{ github.event.repository.name }}
       LOCAL: localhost/rpmfission-silverblue:${{ matrix.release }}
     steps:
+      - name: Name the image
+        run: |
+          # ghcr.io needs a lowercase owner
+          echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$REPO_NAME-silverblue" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
 
       # Silverblue's image is several GB unpacked; the runner's tool caches
@@ -71,12 +78,76 @@ jobs:
       - name: Test
         run: podman run --rm -v "$PWD/silverblue/test.sh:/test.sh:ro,z" "$LOCAL" /test.sh
 
+      # The tag clients follow only moves to it once it is signed (see the
+      # sign job)
       - name: Push
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$REPO_NAME-silverblue:${{ matrix.release }}
+          image=$IMAGE_REPO:${{ matrix.release }}-candidate
           podman login ghcr.io -u "${{ github.actor }}" --password-stdin <<< "$GH_TOKEN"
-          podman push "$LOCAL" "docker://$image"
-          echo "Pushed $image" >> "$GITHUB_STEP_SUMMARY"
+          podman push --digestfile digest "$LOCAL" "docker://$image"
+          mkdir candidate
+          cp digest candidate/${{ matrix.release }}
+          echo "Pushed $image ($(cat digest))" >> "$GITHUB_STEP_SUMMARY"
+
+      - if: github.ref == 'refs/heads/main'
+        uses: ./.github/actions/upload-artifact-retry
+        with:
+          name: candidate-${{ matrix.release }}
+          path: candidate/
+
+  # Signs every release's image that passed, even if another's failed, and
+  # moves its tag to it. It rewrites gh-pages, like build.yml's publish job,
+  # with which it shares a concurrency group.
+  sign:
+    needs: image
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["success", "failure"]'), needs.image.result)
+    runs-on: ubuntu-latest
+    container:
+      image: registry.fedoraproject.org/fedora:latest
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Install tools
+        run: dnf -y install curl git gnupg2 jq python3 skopeo
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: candidate-*
+          merge-multiple: true
+          path: candidates
+
+      - name: Sign and tag
+        env:
+          REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::The RPM_SIGNING_KEY secret is not set"
+            exit 1
+          fi
+          gpg --batch --import <<< "$SIGNING_KEY"
+          GPG_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+          FEDORA_RELEASES=$(sed -nE "s/^[[:space:]]*FEDORA_RELEASES:[[:space:]]*'(.*)'.*/\1/p" \
+            .github/workflows/build.yml)
+          export GPG_KEY FEDORA_RELEASES
+          export IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$REPO_NAME-silverblue
+          # The policy clients get, from the published package, to check the
+          # signature with before the tag moves
+          curl -fsSL --retry 5 "$REPO_URL/$REPO_NAME.repo" -o "/etc/yum.repos.d/$REPO_NAME.repo"
+          dnf -y install rpmfission-image-trust
+          mkdir -p candidates
+          .github/scripts/sign-image.sh candidates

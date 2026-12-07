@@ -11,6 +11,8 @@
 #   what holds back an image whose mesa has no matching mesa-freeworld in the
 #   repository yet: users who layered video-drivers-amd could not upgrade to
 #   it.
+# - The image only accepts itself signed by this repository's RPM key
+#   (rpmfission-image-trust), so that rpm-ostree upgrade keeps verifying after a rebase.
 set -euo pipefail
 
 status=0
@@ -29,6 +31,21 @@ for encoder in libx264 libx265; do
         -c:v "$encoder" -pix_fmt yuv420p -f null - ||
         fail "ffmpeg does not encode with $encoder"
 done
+
+echo "== Signature policy"
+rpm -q rpmfission-image-trust || fail "rpmfission-image-trust is not installed"
+python3 - <<'EOF2' || fail "policy.json does not require the image's signature"
+import json, glob
+docker = json.load(open("/etc/containers/policy.json"))["transports"]["docker"]
+ours = [r for r in docker if r.endswith("-silverblue")]
+assert len(ours) == 1, ours
+[req] = docker[ours[0]]
+assert req["type"] == "signedBy" and req["keyType"] == "GPGKeys", req
+assert req["keyPath"].startswith("/etc/pki/rpm-gpg/RPM-GPG-KEY-"), req
+assert "BEGIN PGP PUBLIC KEY BLOCK" in open(req["keyPath"]).read()
+assert any(ours[0] + ":" in t and "lookaside: https://" in t and "/sigstore" in t
+           for t in (open(f).read() for f in glob.glob("/etc/containers/registries.d/*.yaml")))
+EOF2
 
 echo "== Layering the video drivers"
 case $(uname -m) in

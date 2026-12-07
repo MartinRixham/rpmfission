@@ -2,11 +2,12 @@
 # Runs in the image build (see Containerfile): replaces Fedora's ffmpeg-free
 # and its -free libraries with this repository's ffmpeg, as
 # "dnf swap ffmpeg-free ffmpeg --allowerasing" does on Fedora, and fails if
-# that removes anything else.
+# that removes anything else. Also installs rpmfission-image-trust, the
+# image's own signature policy.
 set -euo pipefail
 
 before=$(rpm -qa --qf '%{name}\n' | sort -u)
-dnf -y install --allowerasing --setopt=install_weak_deps=False ffmpeg
+dnf -y install --allowerasing --setopt=install_weak_deps=False ffmpeg rpmfission-image-trust
 after=$(rpm -qa --qf '%{name}\n' | sort -u)
 
 removed=$(comm -23 <(echo "$before") <(echo "$after"))

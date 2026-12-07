@@ -52,6 +52,7 @@ which Fedora builds for x86_64 only.
 | [mullvad-containers](mullvad-containers/mullvad-containers.spec) (Mullvad servers in Multi-Account Containers; conflicts with `mozilla-vpn`) | (this repository) |
 | [pywhispercpp](pywhispercpp/pywhispercpp.spec) (Fedora's, built against `whisper`) | https://github.com/absadiki/pywhispercpp |
 | [resvg](resvg/resvg.spec) | https://github.com/linebender/resvg |
+| [rpmfission-image-trust](rpmfission-image-trust/rpmfission-image-trust.spec) (signature policy for the Silverblue image) | (this repository) |
 | [tomesole](tomesole/tomesole.spec) (Library Genesis client) | https://github.com/ChrisThoma/tomesole |
 | [tui-torrent](tui-torrent/tui-torrent.spec) | https://github.com/QuintenWiggill/tui-torrent |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
@@ -119,11 +120,29 @@ overriding it, rebase onto this repository's image: Fedora Silverblue with
 `ffmpeg` already swapped in and this repository enabled. Then layer the
 drivers for your GPU on top as usual:
 
+The image is signed with the same key as the packages. Before the first
+rebase, install `rpmfission-image-trust` from the repository: it makes the
+system accept the image only with a valid signature by that key, and tells it
+where the signatures are published. Reboot so that the policy is in effect,
+then rebase with `ostree-image-signed`, which refuses an unsigned or tampered
+image:
+
 ```sh
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/martinrixham/rpmfission-silverblue:45
+sudo curl -fsSL https://martinrixham.github.io/rpmfission/rpmfission.repo -o /etc/yum.repos.d/rpmfission.repo
+rpm-ostree install rpmfission-image-trust
 systemctl reboot
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/martinrixham/rpmfission-silverblue:45
+systemctl reboot
+rpm-ostree uninstall rpmfission-image-trust    # the image has it now
 rpm-ostree install video-drivers-amd    # or video-drivers-intel, video-drivers-nvidia
 ```
+
+rpm-ostree checks `rpmfission-image-trust` against the repository's key, as
+it does every package from it. The image holds the package, so
+`rpm-ostree upgrade` keeps checking the signature. If you rebased with
+`ostree-unverified-registry` before the image was signed, `rpm-ostree upgrade`
+and reboot to get an image that holds it, then rebase again with
+`ostree-image-signed:docker://`.
 
 Use `:44` for Fedora 44. `rpm-ostree upgrade` then follows the image, which
 is rebuilt every night from Fedora's and whenever `ffmpeg` or a driver is
@@ -333,12 +352,17 @@ through `qemu-user-static`, but slowly.
 - The Silverblue image (`silverblue/`, built by
   `.github/workflows/build-image.yml`) is rebuilt for each release in
   `FEDORA_RELEASES`, on x86_64: every night by the update workflow, after a
-  publish of `ffmpeg`, `x264`, `x265`, `mesa-freeworld`, `intel-media-driver`
-  or `video-drivers`, and on a change to `silverblue/`. `silverblue/test.sh`
+  publish of `ffmpeg`, `x264`, `x265`, `mesa-freeworld`, `intel-media-driver`,
+  `video-drivers` or `rpmfission-image-trust`, and on a change to `silverblue/`. `silverblue/test.sh`
   checks that `ffmpeg` replaced Fedora's and that the `video-drivers-*`
   packages install with every package of the image locked at its version, as
   rpm-ostree layers them. Only `main` pushes, and only an image that passed,
-  to `ghcr.io/<owner>/<repo>-silverblue:<release>`. To build and test it
+  as `ghcr.io/<owner>/<repo>-silverblue:<release>-candidate`. A second job
+  (`.github/scripts/sign-image.sh`) signs it with the RPM signing key, puts
+  the signature on `gh-pages` under `sigstore/` (ghcr.io cannot store GPG
+  signatures), waits for GitHub Pages to serve it, then moves `<release>` to
+  the image with a pull that the signature policy must accept. It shares the
+  publish job's concurrency group, as both rewrite `gh-pages`. To build and test it
   locally:
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
 
@@ -390,3 +414,5 @@ version fixes it.
 ## Repository settings
 
 - GitHub Pages must deploy from the `gh-pages` branch.
+- The `rpmfission-silverblue` package on ghcr.io must be public, so that
+  systems can pull it without logging in.
