@@ -4,7 +4,7 @@
 # rpmfission-srpm-requires: cargo pnpm
 
 Name:           mdhero
-Version:        0.2.11
+Version:        0.2.12
 Release:        1%{?dist}
 Summary:        Markdown viewer and lightweight editor
 
@@ -100,6 +100,9 @@ cd src-tauri
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Mon Dec 07 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.12-1
+- Update to 0.2.12
+
 * Tue Dec 01 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.11-1
 - Update to 0.2.11
 - Also drop the switch for the automatic update check

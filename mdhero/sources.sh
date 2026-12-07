@@ -22,8 +22,9 @@ tar -cJf "$name-$version-vendor.tar.xz" -C "$src/src-tauri" vendor
 # The SRPM is built on one architecture but the RPMs on both, so take the
 # native packages (esbuild, rollup, Tailwind's oxide, lightningcss) for both.
 # Install scripts are not run: those of the packages used only fetch or check
-# the native binaries that pnpm installs as optional dependencies.
-cat > "$src/pnpm-workspace.yaml" <<'YAML'
+# the native binaries that pnpm installs as optional dependencies. Append, as
+# upstream's own pnpm-workspace.yaml holds overrides the lockfile must match.
+cat >> "$src/pnpm-workspace.yaml" <<'YAML'
 supportedArchitectures:
   os: [linux]
   cpu: [x64, arm64]

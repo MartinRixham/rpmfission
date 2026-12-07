@@ -1,7 +1,7 @@
 diff -ruN a/src/lib/components/SettingsDialog.svelte b/src/lib/components/SettingsDialog.svelte
 --- a/src/lib/components/SettingsDialog.svelte
 +++ b/src/lib/components/SettingsDialog.svelte
-@@ -137,19 +137,6 @@
+@@ -163,19 +163,6 @@
                class="setting-switch"
              />
            </label>
