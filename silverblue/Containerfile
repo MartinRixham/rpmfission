@@ -1,0 +1,27 @@
+# Fedora Silverblue with this repository's ffmpeg in place of Fedora's
+# ffmpeg-free, and the repository enabled, so that the video drivers can be
+# layered on top with rpm-ostree install (see README.md). ffmpeg is the only
+# package here that replaces one in Fedora's image; the drivers add to it.
+#
+#   podman build --build-arg FEDORA_RELEASE=45 -t rpmfission-silverblue silverblue
+#
+# Built, tested (test.sh) and pushed by .github/workflows/build-image.yml.
+
+ARG FEDORA_RELEASE=45
+FROM quay.io/fedora/fedora-silverblue:${FEDORA_RELEASE}
+
+ARG REPO_URL=https://martinrixham.github.io/rpmfission
+ARG REPO_NAME=rpmfission
+
+# The published repository file, with the signing key in the image rather
+# than fetched from the web when rpm-ostree first uses the repository
+RUN key=/etc/pki/rpm-gpg/RPM-GPG-KEY-$REPO_NAME && \
+    curl -fsSL --retry 5 "$REPO_URL/RPM-GPG-KEY-$REPO_NAME" -o "$key" && \
+    curl -fsSL --retry 5 "$REPO_URL/$REPO_NAME.repo" | \
+        sed "s|^gpgkey=.*|gpgkey=file://$key|" > "/etc/yum.repos.d/$REPO_NAME.repo" && \
+    grep -q "^gpgkey=file://$key$" "/etc/yum.repos.d/$REPO_NAME.repo"
+
+COPY install.sh /usr/libexec/rpmfission-install.sh
+RUN /usr/libexec/rpmfission-install.sh && rm /usr/libexec/rpmfission-install.sh
+
+RUN if command -v bootc > /dev/null; then bootc container lint; fi

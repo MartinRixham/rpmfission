@@ -110,6 +110,34 @@ installs a vendor change policy (`/usr/share/dnf5/vendors.d/rpmfission.conf`)
 that lets dnf replace Fedora's builds with these. With `video-drivers-apple`
 installed, the next `dnf upgrade` after it does so.
 
+### Fedora Silverblue
+
+On Silverblue (and the other Fedora Atomic desktops) packages are layered
+with `rpm-ostree`, which cannot replace a package of the base image without
+an override. `ffmpeg` replaces Fedora's `ffmpeg-free`, so instead of
+overriding it, rebase onto this repository's image: Fedora Silverblue with
+`ffmpeg` already swapped in and this repository enabled. Then layer the
+drivers for your GPU on top as usual:
+
+```sh
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/martinrixham/rpmfission-silverblue:45
+systemctl reboot
+rpm-ostree install video-drivers-amd    # or video-drivers-intel, video-drivers-nvidia
+```
+
+Use `:44` for Fedora 44. `rpm-ostree upgrade` then follows the image, which
+is rebuilt every night from Fedora's and whenever `ffmpeg` or a driver is
+published here. `mesa-va-drivers-freeworld` must match Fedora's mesa exactly,
+so a new image is only pushed once the drivers can be layered on it: when
+Fedora updates mesa, the image waits for the `mesa-freeworld` rebuild, and
+upgrades keep working meanwhile on the last image. Other packages of this
+repository install with `rpm-ostree install` on Fedora's own images too.
+
+The image is x86_64 only. Fedora Asahi Remix has no Atomic edition, and its
+packages here (`video-drivers-apple`, `mesa`, `gstreamer1-plugins-bad-free`
+and `fairydust-kernel`) replace Fedora's or run bootloader scriptlets, which
+rpm-ostree does not allow.
+
 ### DisplayPort over USB-C on Apple Silicon
 
 `fairydust-kernel` swaps Fedora Asahi Remix's 16K kernel (`kernel-16k`) for
@@ -302,6 +330,17 @@ through `qemu-user-static`, but slowly.
   boots it in QEMU with 16K pages, and installs and removes it beside Asahi's
   kernel to check the swap of the default boot entry and m1n1's device trees.
   They cannot test the hardware.
+- The Silverblue image (`silverblue/`, built by
+  `.github/workflows/build-image.yml`) is rebuilt for each release in
+  `FEDORA_RELEASES`, on x86_64: every night by the update workflow, after a
+  publish of `ffmpeg`, `x264`, `x265`, `mesa-freeworld`, `intel-media-driver`
+  or `video-drivers`, and on a change to `silverblue/`. `silverblue/test.sh`
+  checks that `ffmpeg` replaced Fedora's and that the `video-drivers-*`
+  packages install with every package of the image locked at its version, as
+  rpm-ostree layers them. Only `main` pushes, and only an image that passed,
+  to `ghcr.io/<owner>/<repo>-silverblue:<release>`. To build and test it
+  locally:
+  `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
 
 ## Upstream updates
 

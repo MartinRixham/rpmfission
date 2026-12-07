@@ -6,7 +6,8 @@ name: Check upstream releases
 # (see update/check-fedora-patches.sh), and for each package whose
 # published RPMs have dependencies Fedora no longer meets (see
 # update/check-repoclosure.sh). The run fails while any such
-# problem remains.
+# problem remains. It also rebuilds the Silverblue image (see
+# build-image.yml), for Fedora's updates to the image it is built on.
 
 on:
   schedule:
@@ -53,3 +54,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: update/check-repoclosure.sh
+
+  # Independent of the checks above, which fail while any package is out of
+  # date
+  image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-image.yml

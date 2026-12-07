@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs in the image build (see Containerfile): replaces Fedora's ffmpeg-free
+# and its -free libraries with this repository's ffmpeg, as
+# "dnf swap ffmpeg-free ffmpeg --allowerasing" does on Fedora, and fails if
+# that removes anything else.
+set -euo pipefail
+
+before=$(rpm -qa --qf '%{name}\n' | sort -u)
+dnf -y install --allowerasing --setopt=install_weak_deps=False ffmpeg
+after=$(rpm -qa --qf '%{name}\n' | sort -u)
+
+removed=$(comm -23 <(echo "$before") <(echo "$after"))
+echo "Removed: $(echo $removed)"
+unexpected=$(grep -vE '^(ffmpeg-free|lib(av|sw|postproc)[a-z]*-free)$' <<< "$removed" || true)
+if [ -n "$unexpected" ]; then
+    echo "error: installing ffmpeg removed more than ffmpeg-free: $(echo $unexpected)" >&2
+    exit 1
+fi
+
+# Nothing of the build left in /var, which an image does not update on a
+# deployed system, or in /run (bootc container lint)
+dnf clean all
+rm -rf /var/cache/* /var/log/* /var/lib/dnf /run/dnf

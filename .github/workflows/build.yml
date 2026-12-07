@@ -36,6 +36,7 @@ jobs:
       builds-stage2: ${{ steps.builds.outputs.builds-stage2 }}
       builds-stage3: ${{ steps.builds.outputs.builds-stage3 }}
       tests: ${{ steps.builds.outputs.tests }}
+      image: ${{ steps.builds.outputs.image }}
     steps:
       # git before checkout, or it downloads the tree without history
       - name: Install tools
@@ -169,6 +170,26 @@ jobs:
           # the release for the container
           echo "tests=$(jq -c 'map(del(.stage) | .release = (.chroot | split("-")[1]))' \
             <<< "$builds")" >> "$GITHUB_OUTPUT"
+
+          # Whether to rebuild the Silverblue image (see build-image.yml):
+          # when silverblue/ changes (only built and tested, off main), or
+          # main builds a package for x86_64 that the image holds (ffmpeg
+          # and its x264 and x265) or that its test layers on it (the video
+          # drivers and theirs), so that the image follows a new
+          # mesa-freeworld the same day
+          image=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] ||
+             { [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+               git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^silverblue/'; }; then
+            image=true
+          fi
+          if [ "$GITHUB_REF" = refs/heads/main ] && jq -e 'any(.[];
+              (.chroot | endswith("-x86_64")) and
+              (.package | test("^(ffmpeg8?|x26[45]|mesa-freeworld|intel-media-driver|video-drivers)$")))' \
+              <<< "$builds" > /dev/null; then
+            image=true
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -325,3 +346,15 @@ jobs:
           export GPG_KEY
           .github/scripts/publish.sh new
 
+  # After publish, whether it ran or had nothing to publish, but not if it
+  # failed: a test of the image against a half-published repository would
+  # mean nothing
+  image:
+    needs: [plan, publish]
+    if: >-
+      !cancelled() && needs.plan.outputs.image == 'true' &&
+      contains(fromJSON('["success", "skipped"]'), needs.publish.result)
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-image.yml
