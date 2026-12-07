@@ -358,3 +358,4 @@ jobs:
       contents: write
       packages: write
     uses: ./.github/workflows/build-image.yml
+    secrets: inherit
