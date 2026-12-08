@@ -2,7 +2,7 @@
 # build runs offline as it would in COPR or mock.
 
 Name:           resvg
-Version:        0.50.0
+Version:        0.51.0
 Release:        1%{?dist}
 Summary:        SVG rendering tool
 
@@ -52,6 +52,9 @@ install -Dpm 0755 target/rpm/resvg %{buildroot}%{_bindir}/resvg
 %{_bindir}/resvg
 
 %changelog
+* Tue Dec 08 2026 Martin Rixham <martin.rixham@gmail.com> - 0.51.0-1
+- Update to 0.51.0
+
 * Thu Nov 12 2026 Martin Rixham <martin.rixham@gmail.com> - 0.50.0-1
 - Update to 0.50.0
 
