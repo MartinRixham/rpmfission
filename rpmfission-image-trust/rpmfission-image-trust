@@ -9,6 +9,13 @@
 # every other one, such as Fedora's for Red Hat's registries. A signature
 # names the image's tag, so one for :44 is not accepted for :45.
 #
+# rpm-ostree refuses ostree-image-signed while the policy's default is
+# insecureAcceptAnything, as Fedora's is, however strict the image's own
+# entry. So add makes the default reject, and gives every transport an ""
+# entry accepting anything instead, which leaves what podman and the rest
+# accept as it was. What it changed is kept beside the policy, as policy.json
+# allows no keys of its own, so that remove puts it back.
+#
 # POLICY_JSON overrides the file, for the package's %check.
 import json
 import os
@@ -16,11 +23,26 @@ import sys
 
 IMAGE = "@IMAGE@"
 KEY = "@KEY@"
+# Every transport containers/image knows
+TRANSPORTS = ("atomic", "containers-storage", "dir", "docker", "docker-archive",
+              "docker-daemon", "oci", "oci-archive", "sif", "tarball")
+INSECURE = [{"type": "insecureAcceptAnything"}]
 
 path = os.environ.get("POLICY_JSON", "/etc/containers/policy.json")
+state_path = path + ".rpmfission-image-trust"
 action = sys.argv[1] if len(sys.argv) == 2 else None
 if action not in ("add", "remove"):
     sys.exit("usage: rpmfission-image-trust add|remove")
+
+
+def write(file, data):
+    tmp = file + ".rpmfission-tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=4)
+        f.write("\n")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, file)
+
 
 try:
     with open(path) as f:
@@ -28,24 +50,37 @@ try:
 except FileNotFoundError:
     if action == "remove":
         sys.exit(0)
-    policy = {"default": [{"type": "insecureAcceptAnything"}]}
+    policy = {"default": INSECURE}
 
-docker = policy.setdefault("transports", {}).setdefault("docker", {})
+transports = policy.setdefault("transports", {})
 if action == "add":
-    docker[IMAGE] = [{"type": "signedBy", "keyType": "GPGKeys", "keyPath": KEY}]
-elif IMAGE in docker:
-    del docker[IMAGE]
-    # Not leaving behind the maps that add made
-    if not docker:
-        del policy["transports"]["docker"]
-    if not policy["transports"]:
-        del policy["transports"]
+    transports.setdefault("docker", {})[IMAGE] = [
+        {"type": "signedBy", "keyType": "GPGKeys", "keyPath": KEY}]
+    if policy.get("default") == INSECURE and not os.path.exists(state_path):
+        added = [t for t in TRANSPORTS if "" not in transports.get(t, {})]
+        for t in added:
+            transports.setdefault(t, {})[""] = INSECURE
+        policy["default"] = [{"type": "reject"}]
+        # Written first, so that an interrupted add is still undone
+        write(state_path, {"default": INSECURE, "added": added})
 else:
-    sys.exit(0)
+    try:
+        with open(state_path) as f:
+            state = json.load(f)
+    except FileNotFoundError:
+        state = None
+    if state is not None:
+        policy["default"] = state["default"]
+        for t in state["added"]:
+            if transports.get(t, {}).get("") == INSECURE:
+                del transports[t][""]
+    transports.get("docker", {}).pop(IMAGE, None)
+    # Not leaving behind the maps that add made
+    for t in [t for t, scopes in transports.items() if not scopes]:
+        del transports[t]
+if not transports:
+    del policy["transports"]
 
-tmp = path + ".rpmfission-tmp"
-with open(tmp, "w") as f:
-    json.dump(policy, f, indent=4)
-    f.write("\n")
-os.chmod(tmp, 0o644)
-os.replace(tmp, path)
+write(path, policy)
+if action == "remove" and os.path.exists(state_path):
+    os.remove(state_path)

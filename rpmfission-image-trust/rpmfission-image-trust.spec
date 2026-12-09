@@ -18,7 +18,7 @@
 %global key %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-rpmfission
 
 Name:           rpmfission-image-trust
-Version:        1
+Version:        2
 Release:        1%{?dist}
 Summary:        Signature policy for the rpmfission Silverblue image
 
@@ -45,7 +45,10 @@ can be rebased onto with:
     rpm-ostree rebase ostree-image-signed:docker://%{image}:<release>
 
 It adds the image to /etc/containers/policy.json, keeping the other entries,
-and removes it again when uninstalled.
+and removes it again when uninstalled. rpm-ostree refuses signed images while
+the policy's default accepts anything, so the default becomes reject, with
+each transport accepting anything in its place, leaving what podman and the
+rest accept as it was.
 
 %prep
 
@@ -76,17 +79,32 @@ cp policy.json before.json
 %{buildroot}%{_libexecdir}/rpmfission-image-trust add
 python3 - <<'EOF'
 import json
-docker = json.load(open("policy.json"))["transports"]["docker"]
+policy = json.load(open("policy.json"))
+docker = policy["transports"]["docker"]
 assert docker["registry.example"] == [{"type": "reject"}], docker
 assert docker["%{image}"] == [{"type": "signedBy", "keyType": "GPGKeys",
                                 "keyPath": "%{key}"}], docker
+# rpm-ostree's ostree-image-signed refuses an insecure default
+assert policy["default"] == [{"type": "reject"}], policy
+for t in ("docker", "docker-daemon", "containers-storage", "oci", "dir"):
+    assert policy["transports"][t][""] == [{"type": "insecureAcceptAnything"}], policy
 EOF
 %{buildroot}%{_libexecdir}/rpmfission-image-trust remove
 %{buildroot}%{_libexecdir}/rpmfission-image-trust remove
 python3 -c 'import json; assert json.load(open("policy.json")) == json.load(open("before.json"))'
+test ! -e policy.json.rpmfission-image-trust
+# A default that is already strict is left alone, and so on removal
+cat > policy.json <<'EOF'
+{"default": [{"type": "reject"}]}
+EOF
+cp policy.json before.json
+%{buildroot}%{_libexecdir}/rpmfission-image-trust add
+python3 -c 'import json; p = json.load(open("policy.json")); assert p["default"] == [{"type": "reject"}] and list(p["transports"]) == ["docker"], p'
+%{buildroot}%{_libexecdir}/rpmfission-image-trust remove
+python3 -c 'import json; assert json.load(open("policy.json")) == json.load(open("before.json"))'
 rm policy.json
 %{buildroot}%{_libexecdir}/rpmfission-image-trust add
-python3 -c 'import json; assert "%{image}" in json.load(open("policy.json"))["transports"]["docker"]'
+python3 -c 'import json; p = json.load(open("policy.json")); assert "%{image}" in p["transports"]["docker"] and p["default"] == [{"type": "reject"}], p'
 
 %post
 %{_libexecdir}/rpmfission-image-trust add
@@ -103,5 +121,9 @@ fi
 %{key}
 
 %changelog
+* Wed Dec 09 2026 Martin Rixham <martin.rixham@gmail.com> - 2-1
+- Make the policy's default reject, as rpm-ostree refuses ostree-image-signed
+  under an insecureAcceptAnything default
+
 * Mon Dec 07 2026 Martin Rixham <martin.rixham@gmail.com> - 1-1
 - Initial package

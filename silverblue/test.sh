@@ -36,7 +36,10 @@ echo "== Signature policy"
 rpm -q rpmfission-image-trust || fail "rpmfission-image-trust is not installed"
 python3 - <<'EOF2' || fail "policy.json does not require the image's signature"
 import json, glob
-docker = json.load(open("/etc/containers/policy.json"))["transports"]["docker"]
+policy = json.load(open("/etc/containers/policy.json"))
+# rpm-ostree refuses ostree-image-signed under an insecureAcceptAnything default
+assert policy["default"] == [{"type": "reject"}], policy["default"]
+docker = policy["transports"]["docker"]
 ours = [r for r in docker if r.endswith("-silverblue")]
 assert len(ours) == 1, ours
 [req] = docker[ours[0]]
