@@ -3,8 +3,9 @@
 # container. Runs on the host only: toolbox containers have their own /etc.
 #
 # - In Ptyxis, the default profile opens tabs in the container itself, and
-#   "My Computer" opens them here, on the host, so nothing is done but the
-#   first-time toolbox-terminal-setup, which sets that up.
+#   "My Computer" opens them here, on the host, so nothing is done but
+#   toolbox-terminal-setup, which sets that up, the first time and again if
+#   the container has been removed.
 # - In other terminals, the shell is replaced by "toolbox enter", running
 #   toolbox-terminal-setup first for a container it has not set up.
 #
@@ -30,9 +31,13 @@ if [ -z "${NO_TOOLBOX:-}" ] && ! [ -e /run/.containerenv ] && [ -z "${container:
         local id
 
         if [ -n "${PTYXIS_VERSION:-}" ]; then
-            # Once only, so that choosing the host again in Ptyxis sticks
-            [ -e "$state/ptyxis" ] || toolbox-terminal-setup "$name" ||
-                echo "toolbox-terminal: setup failed; run toolbox-terminal-setup" >&2
+            # Again only when the container it set Ptyxis to has gone, so
+            # that choosing the host again in Ptyxis's profile sticks
+            id=$(cat "$state/ptyxis" 2> /dev/null)
+            if [ -z "$id" ] || ! podman container exists "$id" 2> /dev/null; then
+                toolbox-terminal-setup "$name" ||
+                    echo "toolbox-terminal: setup failed; run toolbox-terminal-setup" >&2
+            fi
             return 0
         fi
 

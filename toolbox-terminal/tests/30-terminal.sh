@@ -109,6 +109,19 @@ out=$(shell tester PTYXIS_VERSION=50.1)
 grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
 logged gsettings && fail "Ptyxis was set up again"
 
+echo "== Ptyxis: a removed container is created and set up again"
+rm "$WORKDIR/state/exists"
+out=$(shell tester PTYXIS_VERSION=50.1)
+grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
+logged -x 'toolbox create -y --container fedora-toolbox-[0-9]*' || fail "the container was not created again"
+logged '^gsettings set' || fail "Ptyxis's profile was not set again: $(cat "$log")"
+
+echo "== A removed container is created again outside Ptyxis"
+rm "$WORKDIR/state/exists"
+out=$(shell tester)
+grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered: $out"
+logged -x 'toolbox create -y --container fedora-toolbox-[0-9]*' || fail "the container was not created again"
+
 for case in "root" "tester NO_TOOLBOX=1" "tester STUB_RUN_RC=1"; do
     echo "== Stays on the host: $case"
     # shellcheck disable=SC2086

@@ -46,7 +46,7 @@ if [ -n "$ptyxis" ] && gsettings list-schemas 2> /dev/null | grep -qx org.gnome.
     if [ -n "$profile" ]; then
         gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/" \
             default-container "$id"
-        touch "$state/ptyxis"
+        printf '%s\n' "$id" > "$state/ptyxis"
         echo "Ptyxis opens new tabs in $name; choose My Computer from its menu for the host."
     fi
 fi

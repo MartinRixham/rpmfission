@@ -3,7 +3,7 @@
 
 Name:           toolbox-terminal
 Version:        1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Open every terminal inside a toolbox container
 
 License:        MIT
@@ -55,5 +55,8 @@ bash -n %{buildroot}%{_datadir}/toolbox-terminal/prompt.sh
 %{_datadir}/toolbox-terminal/
 
 %changelog
+* Wed Dec 09 2026 Martin Rixham <martin.rixham@gmail.com> - 1-2
+- In Ptyxis, set up again when the container has been removed
+
 * Wed Dec 09 2026 Martin Rixham <martin.rixham@gmail.com> - 1-1
 - Initial package
