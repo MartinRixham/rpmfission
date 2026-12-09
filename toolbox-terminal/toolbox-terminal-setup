@@ -1,0 +1,53 @@
+#!/bin/bash
+# toolbox-terminal-setup [<container>]: makes <container> the user's
+# terminal container, by default $TOOLBOX_CONTAINER or toolbox's own
+# (fedora-toolbox-<release>), creating it if it is missing:
+#
+# - Links /usr/share/toolbox-terminal/prompt.sh into the container's
+#   /etc/profile.d, so that its shells show the host's prompt, and records
+#   the host's name for it.
+# - Makes Ptyxis open new tabs of its default profile in the container;
+#   "My Computer" in its menu still opens one on the host.
+#
+# Run by /etc/profile.d/toolbox-terminal.sh the first time; run it again
+# after changing the hostname, or with --no-ptyxis to leave Ptyxis alone.
+set -euo pipefail
+
+ptyxis=1
+if [ "${1:-}" = --no-ptyxis ]; then
+    ptyxis=
+    shift
+fi
+if [ "${1:-}" = -h ] || [ "${1:-}" = --help ] || [ $# -gt 1 ]; then
+    sed -n '2,/^set -e/{/^set -e/d;s/^# \{0,1\}//;p}' "$0"
+    exit 0
+fi
+
+name=${1:-${TOOLBOX_CONTAINER:-$(. /etc/os-release && echo "$ID-toolbox-$VERSION_ID")}}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/toolbox-terminal
+
+if ! podman container exists "$name"; then
+    echo "Creating toolbox container $name..."
+    toolbox create -y --container "$name"
+fi
+# Starts it, as podman exec needs
+toolbox run --container "$name" true
+
+podman exec --user root "$name" sh -c '
+    ln -sfn /run/host/usr/share/toolbox-terminal/prompt.sh /etc/profile.d/zz-toolbox-terminal.sh
+    printf "%s\n" "$1" > /etc/toolbox-terminal-host' sh "$(hostname 2> /dev/null || uname -n)"
+
+id=$(podman container inspect --format '{{.Id}}' "$name")
+mkdir -p "$state"
+touch "$state/$id"
+
+if [ -n "$ptyxis" ] && gsettings list-schemas 2> /dev/null | grep -qx org.gnome.Ptyxis; then
+    profile=$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'")
+    if [ -n "$profile" ]; then
+        gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/" \
+            default-container "$id"
+        touch "$state/ptyxis"
+        echo "Ptyxis opens new tabs in $name; choose My Computer from its menu for the host."
+    fi
+fi
+echo "Terminals now start in $name."

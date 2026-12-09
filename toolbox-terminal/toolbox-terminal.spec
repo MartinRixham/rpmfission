@@ -1,0 +1,59 @@
+# Runs interactive bash terminals inside a toolbox container, with the host's
+# prompt. Nothing is compiled.
+
+Name:           toolbox-terminal
+Version:        1
+Release:        1%{?dist}
+Summary:        Open every terminal inside a toolbox container
+
+License:        MIT
+
+Source0:        toolbox-terminal.sh
+Source1:        toolbox-terminal-setup
+Source2:        prompt.sh
+
+BuildArch:      noarch
+
+BuildRequires:  bash
+
+Requires:       bash
+Requires:       podman
+Requires:       toolbox
+# gsettings, to set Ptyxis's profile
+Requires:       glib2
+
+%description
+Makes a user's terminals start inside a toolbox container, with the prompt
+the host shows: the host's name and colours, without the container's mark.
+The container is toolbox's default, created on first use, or the one named
+by TOOLBOX_CONTAINER.
+
+Ptyxis is set to open new tabs in the container, and "My Computer" in its
+menu still opens a shell on the host. Other terminals start bash on the
+host, which enters the container. Shells of root, over SSH, without a
+terminal or with NO_TOOLBOX=1 set stay on the host, as does a terminal whose
+container cannot start. In the container, host-shell opens a shell on the
+host. toolbox-terminal-setup sets up another container.
+
+%prep
+
+%build
+
+%install
+install -D -p -m 0644 %{SOURCE0} %{buildroot}%{_sysconfdir}/profile.d/toolbox-terminal.sh
+install -D -p -m 0755 %{SOURCE1} %{buildroot}%{_bindir}/toolbox-terminal-setup
+install -D -p -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/toolbox-terminal/prompt.sh
+
+%check
+bash -n %{buildroot}%{_sysconfdir}/profile.d/toolbox-terminal.sh
+bash -n %{buildroot}%{_bindir}/toolbox-terminal-setup
+bash -n %{buildroot}%{_datadir}/toolbox-terminal/prompt.sh
+
+%files
+%config(noreplace) %{_sysconfdir}/profile.d/toolbox-terminal.sh
+%{_bindir}/toolbox-terminal-setup
+%{_datadir}/toolbox-terminal/
+
+%changelog
+* Wed Dec 09 2026 Martin Rixham <martin.rixham@gmail.com> - 1-1
+- Initial package
