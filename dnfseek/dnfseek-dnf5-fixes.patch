@@ -1,0 +1,46 @@
+--- a/dnfseek
++++ b/dnfseek
+@@ -13,9 +13,14 @@
+ }
+ trap cleanup EXIT
+ 
++# dnf5 prints a single heading line before the packages
++list_installed() {
++  dnf list --installed 2>/dev/null | awk 'NR>1 {print $1}' > "$installed_cache"
++}
++
+ echo "⏳ Fetching package lists (this may take a few seconds)..."
+-dnf list --installed 2>/dev/null | awk 'NR>2 {print $1}' > "$installed_cache"
+-dnf -y --refresh --setopt=gpgcheck=1 --setopt=repo_gpgcheck=1 list --available 2>/dev/null | awk 'NR>2 {print $1}' > "$available_cache"
++list_installed
++dnf -y --refresh --setopt=gpgcheck=1 --setopt=repo_gpgcheck=1 list --available 2>/dev/null | awk 'NR>1 {print $1}' > "$available_cache"
+ 
+ # ---------- MAIN LOOP ----------
+ while true; do
+@@ -63,7 +68,8 @@
+   clean_pkg=$(echo "$selected_pkg" | sed 's/ ✅//' | sed 's/\x1b\[[0-9;]*m//g')
+ 
+   # ===== DETECT PACKAGE STATUS =====
+-  if dnf list installed "$clean_pkg" 2>/dev/null | grep -q "^$clean_pkg\."; then
++  # clean_pkg is name.arch, which rpm -q matches
++  if rpm -q --quiet "$clean_pkg"; then
+     status="installed"
+   else
+     status="available"
+@@ -85,10 +91,12 @@
+   fi
+ 
+   case "$action" in
+-    "📦 Install")   sudo dnf install -y "$clean_pkg" ;;
+-    "📦 Reinstall") sudo dnf reinstall -y "$clean_pkg" ;;
+-    "🗑️ Remove")    sudo dnf remove -y "$clean_pkg" ;;
+-    "⬆️ Update")    sudo dnf upgrade -y "$clean_pkg" ;;
++    # dnf asks before changing anything, as a removal can take other
++    # packages with it and a new repository's key must be accepted
++    "📦 Install")   sudo dnf install "$clean_pkg"; list_installed ;;
++    "📦 Reinstall") sudo dnf reinstall "$clean_pkg"; list_installed ;;
++    "🗑️ Remove")    sudo dnf remove "$clean_pkg"; list_installed ;;
++    "⬆️ Update")    sudo dnf upgrade "$clean_pkg"; list_installed ;;
+     "🧩 Dependencies") 
+       clear
+       echo "🔍 Dependencies for $clean_pkg:"

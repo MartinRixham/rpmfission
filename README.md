@@ -38,6 +38,7 @@ which Fedora builds for x86_64 only.
 | ------- | -------- |
 | [astronvim](astronvim/astronvim.spec) (AstroNvim as the system-wide Neovim config) | https://astronvim.com |
 | [avd-fw-freeworld](avd-fw-freeworld/avd-fw-freeworld.spec) | https://github.com/AsahiLinux/avd-fw |
+| [dnfseek](dnfseek/dnfseek.spec) (fzf package browser for dnf; fixed for dnf5, and dnf confirms each change) | https://github.com/OmarHesham2356/dnfseek |
 | [droid-sans-mono-nerd-fonts](droid-sans-mono-nerd-fonts/droid-sans-mono-nerd-fonts.spec) | https://github.com/ryanoasis/nerd-fonts |
 | [fairydust-kernel](fairydust-kernel/fairydust-kernel.spec) (Asahi's `kernel-16k`, with DisplayPort over USB-C) | https://github.com/AsahiLinux/linux |
 | [ffmpeg](ffmpeg/ffmpeg.spec) (Fedora 45 and later) | https://ffmpeg.org/ |
