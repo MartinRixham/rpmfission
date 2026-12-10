@@ -12,9 +12,10 @@
 # whose upstream has no GitHub releases are skipped.
 #
 # A spec with a "# rpmfission-follows-fedora: <binary package>" line instead
-# follows the version of that Fedora package in the oldest release in
-# FEDORA_RELEASES (in build.yml), as mesa-freeworld must match Fedora's mesa
-# exactly.
+# follows the version of that Fedora package in the stable repositories (not
+# updates-testing) of the oldest release in FEDORA_RELEASES (in build.yml)
+# that the spec builds for (see release-ok.sh), as mesa-freeworld must match
+# Fedora's mesa exactly.
 #
 # A newer version opens an issue titled "<pkg>: newer version available", or
 # updates the body of the open one; once the spec is up to date the issue is
@@ -49,8 +50,18 @@ current=$(rpmspec -q --qf '%{version}\n' --srpm "$spec")
 
 follows=$(sed -nE 's/^#[[:space:]]*rpmfission-follows-fedora:[[:space:]]*([^[:space:]]+).*/\1/p' "$spec" | head -n 1)
 if [ -n "$follows" ]; then
-    release=$(sed -nE "s/^[[:space:]]*FEDORA_RELEASES:[[:space:]]*'(.*)'.*/\1/p" .github/workflows/build.yml |
-        jq -r min)
+    release=
+    for r in $(sed -nE "s/^[[:space:]]*FEDORA_RELEASES:[[:space:]]*'(.*)'.*/\1/p" .github/workflows/build.yml |
+            jq -r 'sort | .[]'); do
+        if .github/scripts/release-ok.sh "$r" "$spec"; then
+            release=$r
+            break
+        fi
+    done
+    if [ -z "$release" ]; then
+        echo "::error::$pkg: builds for none of FEDORA_RELEASES"
+        exit 1
+    fi
     read -r version srpm < <(dnf repoquery --quiet --releasever="$release" \
         --repo=fedora --repo=updates --latest-limit=1 --arch=x86_64 \
         --qf '%{version} %{sourcerpm}\n' "$follows") || true

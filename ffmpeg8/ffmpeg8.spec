@@ -8,7 +8,9 @@
 # of Fedora uses them, and the package names and layout are RPM Fusion's. Swap
 # Fedora's build out with
 #   dnf swap ffmpeg-free ffmpeg --allowerasing
-# Move to a new FFmpeg major release (new sonames) only when Fedora does.
+# It follows the version of Fedora's ffmpeg-free in the stable repositories
+# (rpmfission-follows-fedora), so it moves to a new FFmpeg release, and to a
+# new major release with new sonames, only once Fedora has released it.
 #
 # This is FFmpeg 8 for the Fedora releases that ship it, with the same package
 # names as ffmpeg/, which has FFmpeg 9 for the newer ones. Delete this
@@ -16,6 +18,7 @@
 #
 # rpmfission-fedora: < 45
 #
+# rpmfission-follows-fedora: libavcodec-free
 # rpmfission-fedora-patches: ffmpeg
 # Fedora's patches not carried here (see update/check-fedora-patches.sh):
 # codec-choice is for Fedora's reduced codec set; DeckLink is disabled here;

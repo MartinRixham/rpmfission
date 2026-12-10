@@ -6,11 +6,16 @@
 #
 # A spec opts in with
 #   # rpmfission-fedora-patches: <Fedora source package>
-# and is compared, by patch file name, with that package's spec on the
-# release's dist-git branch (fNN, or rawhide for a release not yet branched),
+# and is compared, by patch file name, with Fedora's spec of that package,
 # for each release in FEDORA_RELEASES (in build.yml) that the spec builds for
-# (see release-ok.sh). Fedora's patch names are those of the files it
-# downloads, so a URL patch counts by its "#/<name>" or its basename. Name a
+# (see release-ok.sh). Fedora's spec is that of the build the release ships
+# (the latest in its fedora and updates repositories, not one still in
+# testing), as of the dist-git commit Koji built it from, so a patch Fedora
+# has committed but not yet released is not reported early. If our version is
+# newer than the shipped one, so that Fedora has released no spec for it, the
+# spec is instead the latest on the release's dist-git branch (fNN, or rawhide
+# for a release not yet branched). Fedora's patch names are those of the files
+# it downloads, so a URL patch counts by its "#/<name>" or its basename. Name a
 # local copy of a Fedora patch the same as Fedora's file.
 #
 # Fedora patches deliberately left out, and patches of our own, go on
@@ -32,10 +37,12 @@ work=$(mktemp -d)
 status=0
 
 # Patch file names of a spec, one per line, sorted. rpmspec expands macros and
-# conditionals as for the given release.
+# conditionals as for the given release, reading the files the spec %includes
+# from the spec's directory.
 patch_names() {
     local spec=$1 release=$2
-    rpmspec -P --define "fedora $release" --define "dist .fc$release" "$spec" |
+    rpmspec -P --define "fedora $release" --define "dist .fc$release" \
+        --define "_sourcedir $(cd "$(dirname "$spec")" && pwd)" "$spec" |
         sed -nE 's/^Patch[0-9]*:[[:space:]]*([^[:space:]]+).*/\1/p' |
         sed -E 's|.*#/||; s|.*/||' | sort -u
 }
@@ -50,17 +57,61 @@ for spec in */*.spec; do
     for release in $releases; do
         .github/scripts/release-ok.sh "$release" "$spec" || continue
 
-        branch=f$release
-        fedora_spec=$work/$fedora_pkg-$release.spec
-        url=https://src.fedoraproject.org/rpms/$fedora_pkg/raw/$branch/f/$fedora_pkg.spec
-        if ! curl -sfL --retry 3 -o "$fedora_spec" "$url"; then
-            branch=rawhide
-            url=https://src.fedoraproject.org/rpms/$fedora_pkg/raw/$branch/f/$fedora_pkg.spec
-            if ! curl -sfL --retry 3 -o "$fedora_spec" "$url"; then
-                echo "::error::$pkg: cannot fetch Fedora's $fedora_pkg.spec for Fedora $release"
+        # The build the release ships, and the dist-git commit it was built from
+        nvr=$(dnf repoquery --quiet --releasever="$release" --repo=fedora-source --repo=updates-source \
+            --latest-limit=1 --qf '%{name}-%{version}-%{release}\n' "$fedora_pkg" | head -n 1) || nvr=
+        if [ -z "$nvr" ]; then
+            echo "::error::$pkg: no $fedora_pkg source package in Fedora $release"
+            status=1
+            continue
+        fi
+        shipped=${nvr%-*}
+        shipped=${shipped##*-}
+        ours_version=$(rpmspec -q --srpm --qf '%{version}\n' \
+            --define "fedora $release" --define "dist .fc$release" "$spec" 2>/dev/null)
+
+        mkdir -p "$work/$fedora_pkg-$release"
+        fedora_spec=$work/$fedora_pkg-$release/$fedora_pkg.spec
+        if [ "$(rpm --eval "%{lua: print(rpm.vercmp('$ours_version', '$shipped'))}")" -le 0 ]; then
+            ref=$(curl -sf --retry 3 -H 'Content-Type: text/xml' https://koji.fedoraproject.org/kojihub \
+                -d "<?xml version=\"1.0\"?><methodCall><methodName>getBuild</methodName><params><param><value><string>$nvr</string></value></param></params></methodCall>" |
+                tr -d '\n' | sed -nE 's|.*<name>source</name><value><string>[^<#]*#([0-9a-f]{40})<.*|\1|p') || ref=
+            if [ -z "$ref" ]; then
+                echo "::error::$pkg: cannot find the dist-git commit of Fedora $release's $nvr"
                 status=1
                 continue
             fi
+            fedora=$nvr
+        else
+            ref=f$release
+            if ! curl -sfI --retry 3 -o /dev/null "https://src.fedoraproject.org/rpms/$fedora_pkg/raw/$ref/f/$fedora_pkg.spec"; then
+                ref=rawhide
+            fi
+            fedora="$fedora_pkg on $ref, as $ours_version is newer than the shipped $nvr"
+        fi
+        url=https://src.fedoraproject.org/rpms/$fedora_pkg/raw/$ref/f/$fedora_pkg.spec
+        if ! curl -sfL --retry 3 --retry-all-errors -o "$fedora_spec" "$url"; then
+            echo "::error::$pkg: cannot fetch Fedora's $fedora_pkg.spec ($fedora) for Fedora $release"
+            status=1
+            continue
+        fi
+
+        # Fetch the dist-git files the spec %includes as %{SOURCE<n>}, which
+        # rpmspec reads while parsing it.
+        fetched=1
+        for n in $(sed -nE 's/^%include[[:space:]]+%\{SOURCE([0-9]+)\}.*/\1/p' "$fedora_spec" | sort -u); do
+            file=$(sed -nE "s/^Source$n:[[:space:]]*([^[:space:]]+).*/\1/p" "$fedora_spec" | head -n 1)
+            if [ -z "$file" ] || [[ $file == */* ]] ||
+               ! curl -sfL --retry 3 --retry-all-errors -o "$work/$fedora_pkg-$release/$file" \
+                   "https://src.fedoraproject.org/rpms/$fedora_pkg/raw/$ref/f/$file"; then
+                echo "::error::$pkg: cannot fetch Source$n${file:+ ($file)}, which Fedora's $fedora_pkg.spec includes, for Fedora $release"
+                fetched=0
+                break
+            fi
+        done
+        if [ "$fetched" = 0 ]; then
+            status=1
+            continue
         fi
 
         if ! ours=$(patch_names "$spec" "$release") ||
@@ -71,14 +122,12 @@ for spec in */*.spec; do
         fi
         missing=$(comm -13 <(echo "$ours") <(echo "$theirs") | comm -23 - <(echo "$ignored") | sed '/^$/d')
         extra=$(comm -23 <(echo "$ours") <(echo "$theirs") | comm -23 - <(echo "$ignored") | sed '/^$/d')
-        fedora_version=$(rpmspec -q --srpm --qf '%{version}-%{release}\n' \
-            --define "fedora $release" --define "dist .fc$release" "$fedora_spec" 2>/dev/null || echo unknown)
 
         title="$pkg: patches differ from Fedora $release"
         if [ -z "$missing$extra" ]; then
-            echo "$pkg: patches match Fedora $release ($fedora_pkg $fedora_version)"
+            echo "$pkg: patches match Fedora $release ($fedora)"
         else
-            echo "::error::$pkg: patches differ from Fedora $release ($fedora_pkg $fedora_version)"
+            echo "::error::$pkg: patches differ from Fedora $release ($fedora)"
             status=1
             [ -z "$missing" ] || sed 's/^/  only in Fedora: /' <<< "$missing"
             [ -z "$extra" ] || sed 's/^/  only here: /' <<< "$extra"
@@ -89,13 +138,13 @@ for spec in */*.spec; do
             --jq "map(select(.title == \"$title\")) | .[0].number // empty")
         if [ -z "$missing$extra" ]; then
             if [ -n "$issue" ]; then
-                gh issue close "$issue" --comment "The patches of \`$spec\` match Fedora $release's $fedora_pkg $fedora_version again."
+                gh issue close "$issue" --comment "The patches of \`$spec\` match Fedora $release's ($fedora) again."
             fi
             continue
         fi
 
         body=$(
-            echo "The patches of \`$spec\` differ from those of Fedora's [$fedora_pkg $fedora_version]($(sed 's|/raw/|/blob/|' <<< "$url")) on \`$branch\`."
+            echo "The patches of \`$spec\` differ from those of [Fedora $release's spec]($(sed 's|/raw/|/blob/|' <<< "$url")) ($fedora)."
             echo
             if [ -n "$missing" ]; then
                 echo "Only in Fedora:"
