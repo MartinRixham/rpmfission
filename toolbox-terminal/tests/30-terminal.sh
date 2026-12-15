@@ -5,8 +5,9 @@
 #   set up (created if missing, the prompt linked into it, the host's name
 #   recorded), and stays on the host for root, NO_TOOLBOX=1, no terminal or
 #   a container that cannot start.
-# - In Ptyxis it stays on the host, which "My Computer" needs, and the first
-#   time sets the default profile to open tabs in the container.
+# - In Ptyxis it stays on the host, which "My Computer" needs, except the
+#   first time, when it sets the default profile to open tabs in the
+#   container and enters it.
 # - In the container, prompt.sh gives the prompt bash-color-prompt gives on
 #   the host, with the host's name.
 # toolbox, podman and gsettings are stubbed: the test runs as root in a
@@ -99,20 +100,28 @@ echo "== TOOLBOX_CONTAINER names the container"
 shell tester TOOLBOX_CONTAINER=work > /dev/null
 logged -x 'toolbox enter work' || fail "TOOLBOX_CONTAINER was not entered: $(cat "$log")"
 
-echo "== Ptyxis: stays on the host, and is set up the first time only"
+echo "== Ptyxis: is set up and entered the first time only, then stays on the host"
 out=$(shell tester PTYXIS_VERSION=50.1)
-grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
-logged '^toolbox enter' && fail "toolbox was entered in Ptyxis"
+grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered after setting up Ptyxis: $out"
+grep -q ON-HOST <<< "$out" && fail "the host shell ran on after setting up Ptyxis: $out"
 logged -x 'gsettings set org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/profile1/ default-container 0123abcd' ||
     fail "Ptyxis's profile was not set: $(cat "$log")"
 out=$(shell tester PTYXIS_VERSION=50.1)
 grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
 logged gsettings && fail "Ptyxis was set up again"
+logged '^toolbox enter' && fail "toolbox was entered in Ptyxis once set up"
 
-echo "== Ptyxis: a removed container is created and set up again"
+echo "== Ptyxis: a container that cannot start stays on the host"
+rm "$WORKDIR/state/exists"
+out=$(shell tester PTYXIS_VERSION=50.1 STUB_RUN_RC=1)
+grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
+grep -q IN-CONTAINER <<< "$out" && fail "the container was entered: $out"
+
+echo "== Ptyxis: a removed container is created, set up and entered again"
 rm "$WORKDIR/state/exists"
 out=$(shell tester PTYXIS_VERSION=50.1)
-grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
+grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered: $out"
+grep -q ON-HOST <<< "$out" && fail "the host shell ran on: $out"
 logged -x 'toolbox create -y --container fedora-toolbox-[0-9]*' || fail "the container was not created again"
 logged '^gsettings set' || fail "Ptyxis's profile was not set again: $(cat "$log")"
 

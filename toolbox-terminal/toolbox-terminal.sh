@@ -3,9 +3,10 @@
 # container. Runs on the host only: toolbox containers have their own /etc.
 #
 # - In Ptyxis, the default profile opens tabs in the container itself, and
-#   "My Computer" opens them here, on the host, so nothing is done but
-#   toolbox-terminal-setup, which sets that up, the first time and again if
-#   the container has been removed.
+#   "My Computer" opens them here, on the host, so this shell is left alone.
+#   The first time, and again if the container has been removed,
+#   toolbox-terminal-setup sets that up, and this shell, opened before it
+#   was, is replaced as in other terminals.
 # - In other terminals, the shell is replaced by "toolbox enter", running
 #   toolbox-terminal-setup first for a container it has not set up.
 #
@@ -34,19 +35,21 @@ if [ -z "${NO_TOOLBOX:-}" ] && ! [ -e /run/.containerenv ] && [ -z "${container:
             # Again only when the container it set Ptyxis to has gone, so
             # that choosing the host again in Ptyxis's profile sticks
             id=$(cat "$state/ptyxis" 2> /dev/null)
-            if [ -z "$id" ] || ! podman container exists "$id" 2> /dev/null; then
-                toolbox-terminal-setup "$name" ||
-                    echo "toolbox-terminal: setup failed; run toolbox-terminal-setup" >&2
+            if [ -n "$id" ] && podman container exists "$id" 2> /dev/null; then
+                return 0
             fi
-            return 0
-        fi
-
-        id=$(podman container inspect --format '{{.Id}}' "$name" 2> /dev/null)
-        if [ -z "$id" ] || ! [ -e "$state/$id" ]; then
-            toolbox-terminal-setup --no-ptyxis "$name" || {
+            toolbox-terminal-setup "$name" || {
                 echo "toolbox-terminal: could not set up $name, staying on the host" >&2
                 return 1
             }
+        else
+            id=$(podman container inspect --format '{{.Id}}' "$name" 2> /dev/null)
+            if [ -z "$id" ] || ! [ -e "$state/$id" ]; then
+                toolbox-terminal-setup --no-ptyxis "$name" || {
+                    echo "toolbox-terminal: could not set up $name, staying on the host" >&2
+                    return 1
+                }
+            fi
         fi
         # Replace this shell only if the container starts; otherwise stay
         toolbox run --container "$name" true 2> /dev/null || {

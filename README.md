@@ -175,8 +175,9 @@ The first terminal after a reboot sets it up for the user, running
 `fedora-toolbox-<release>`, if missing, links the host's prompt into the
 container's `/etc/profile.d` through `/run/host`, and sets Ptyxis's default
 profile to open tabs in the container. In Ptyxis, "My Computer" in the tab
-menu still opens a shell on the host; that first tab stays on the host too.
-Other terminals start bash on the host, which enters the container.
+menu still opens a shell on the host; that first tab enters the container
+once it is set up. Other terminals start bash on the host, which enters the
+container.
 
 Shells of root, over SSH, without a terminal or with `NO_TOOLBOX=1` stay on
 the host, as does a terminal whose container cannot start. In the container,
