@@ -9,7 +9,7 @@
 #   first time, when it sets the default profile to open tabs in the
 #   container and enters it.
 # - In the container, prompt.sh gives the prompt bash-color-prompt gives on
-#   the host, with the host's name.
+#   the host, with the host's name, and podman runs the host's.
 # toolbox, podman and gsettings are stubbed: the test runs as root in a
 # container, which stands in for the host, then for the toolbox container.
 set -euo pipefail
@@ -164,6 +164,23 @@ got=$(prompt container=oci)
 grep -q 'tester@myhost' <<< "$got" || fail "the prompt does not show the host's name: $(cat -v <<< "$got")"
 got=$(prompt container=oci VTE_VERSION=8000)
 grep -q $'\e\]133;A' <<< "$got" || fail "the prompt lost the VTE marks: $(cat -v <<< "$got")"
+
+echo "== podman in the container is the host's"
+printf '#!/bin/sh\nprintf "<%%s>" "$@"\nexit 7\n' > "$stub/flatpak-spawn"
+chmod 755 "$stub/flatpak-spawn"
+# With and without a prompt, and once only in the PATH of a nested shell
+for opts in "-l -i" "-l"; do
+    rc=0
+    # shellcheck disable=SC2086
+    got=$(runuser -u tester -- env -i HOME=/home/tester PATH="$stub:/usr/bin" TERM=xterm container=oci \
+        bash $opts -c 'podman run "a  b"' 2> /dev/null) || rc=$?
+    [ "$got" = "<--host><podman><run><a  b>" ] || fail "bash $opts: podman is not the host's: $got"
+    [ "$rc" -eq 7 ] || fail "bash $opts: podman's exit status was lost: $rc"
+done
+n=$(runuser -u tester -- env -i HOME=/home/tester PATH=/usr/bin TERM=xterm container=oci \
+    bash -l -c 'bash -l -c "echo \$PATH"' | tr : '\n' | grep -c toolbox-terminal/bin)
+[ "$n" -eq 1 ] || fail "podman's directory is in PATH $n times"
+
 rm /run/.toolboxenv /etc/profile.d/zz-toolbox-terminal.sh /etc/toolbox-terminal-host
 
 exit "$status"

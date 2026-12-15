@@ -1,0 +1,12 @@
+#!/bin/sh
+# toolbox-terminal: podman in a toolbox container, run on the host. prompt.sh
+# puts it ahead of the container's own podman in PATH, so that podman-compose
+# uses it too.
+#
+# The container's own cannot start containers, and breaks the host's: it
+# shares the host's /run/user/<uid> but not its process IDs, so it takes the
+# files there that name podman's processes for stale and deletes them.
+#
+# The host's podman gets the arguments, directory, input and output, but not
+# the environment: "-e NAME" without a value does not find one set here.
+exec flatpak-spawn --host podman "$@"

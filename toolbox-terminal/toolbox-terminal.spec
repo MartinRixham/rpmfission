@@ -3,7 +3,7 @@
 
 Name:           toolbox-terminal
 Version:        1
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Open every terminal inside a toolbox container
 
 License:        MIT
@@ -11,6 +11,7 @@ License:        MIT
 Source0:        toolbox-terminal.sh
 Source1:        toolbox-terminal-setup
 Source2:        prompt.sh
+Source3:        podman
 
 BuildArch:      noarch
 
@@ -35,6 +36,9 @@ terminal or with NO_TOOLBOX=1 set stay on the host, as does a terminal whose
 container cannot start. In the container, host-shell opens a shell on the
 host. toolbox-terminal-setup sets up another container.
 
+podman in the container runs the host's, so that podman-compose, installed in
+the container, works there.
+
 %prep
 
 %build
@@ -43,11 +47,13 @@ host. toolbox-terminal-setup sets up another container.
 install -D -p -m 0644 %{SOURCE0} %{buildroot}%{_sysconfdir}/profile.d/toolbox-terminal.sh
 install -D -p -m 0755 %{SOURCE1} %{buildroot}%{_bindir}/toolbox-terminal-setup
 install -D -p -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/toolbox-terminal/prompt.sh
+install -D -p -m 0755 %{SOURCE3} %{buildroot}%{_datadir}/toolbox-terminal/bin/podman
 
 %check
 bash -n %{buildroot}%{_sysconfdir}/profile.d/toolbox-terminal.sh
 bash -n %{buildroot}%{_bindir}/toolbox-terminal-setup
 bash -n %{buildroot}%{_datadir}/toolbox-terminal/prompt.sh
+sh -n %{buildroot}%{_datadir}/toolbox-terminal/bin/podman
 
 %files
 %config(noreplace) %{_sysconfdir}/profile.d/toolbox-terminal.sh
@@ -55,6 +61,9 @@ bash -n %{buildroot}%{_datadir}/toolbox-terminal/prompt.sh
 %{_datadir}/toolbox-terminal/
 
 %changelog
+* Tue Dec 15 2026 Martin Rixham <martin.rixham@gmail.com> - 1-4
+- Run the host's podman in the container, for podman-compose
+
 * Tue Dec 15 2026 Martin Rixham <martin.rixham@gmail.com> - 1-3
 - In Ptyxis, enter the container as soon as it has been set up
 

@@ -186,6 +186,11 @@ the host, as does a terminal whose container cannot start. In the container,
 `toolbox-terminal-setup <container>`; run it again after changing the
 hostname, which the container cannot see.
 
+`podman` in the container runs the host's, as the container's own cannot start
+containers and breaks the host's. So `podman-compose` works there, installed in
+the container with `sudo dnf install podman-compose`. The host's podman does
+not see the container's environment variables.
+
 ### DisplayPort over USB-C on Apple Silicon
 
 `fairydust-kernel` swaps Fedora Asahi Remix's 16K kernel (`kernel-16k`) for
