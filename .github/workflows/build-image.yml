@@ -64,9 +64,24 @@ jobs:
             /opt/hostedtoolcache/CodeQL
           df -h /
 
+      # Retried, as quay.io sometimes drops the connection partway through.
+      # Apart from the build, so that a failure of the build itself is not
+      # retried
+      - name: Pull the base image
+        run: |
+          image=quay.io/fedora/fedora-silverblue:${{ matrix.release }}
+          for delay in 30 90 0; do
+            podman pull "$image" && exit 0
+            [ $delay -gt 0 ] || exit 1
+            echo "::warning::Pull of $image failed; retrying in $delay seconds"
+            sleep $delay
+          done
+
+      # --pull=never, so that a base image other than the one pulled above
+      # fails rather than being pulled without the retries
       - name: Build
         run: |
-          podman build --pull=always \
+          podman build --pull=never \
             --build-arg FEDORA_RELEASE=${{ matrix.release }} \
             --build-arg REPO_URL="$REPO_URL" \
             --build-arg REPO_NAME="$REPO_NAME" \
