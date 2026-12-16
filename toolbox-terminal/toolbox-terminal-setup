@@ -1,23 +1,15 @@
 #!/bin/bash
 # toolbox-terminal-setup [<container>]: makes <container> the user's
 # terminal container, by default $TOOLBOX_CONTAINER or toolbox's own
-# (fedora-toolbox-<release>), creating it if it is missing:
-#
-# - Links /usr/share/toolbox-terminal/prompt.sh into the container's
-#   /etc/profile.d, so that its shells show the host's prompt, and records
-#   the host's name for it.
-# - Makes Ptyxis open new tabs of its default profile in the container;
-#   "My Computer" in its menu still opens one on the host.
+# (fedora-toolbox-<release>), creating it if it is missing. Links
+# /usr/share/toolbox-terminal/prompt.sh into the container's /etc/profile.d,
+# so that its shells show the host's prompt, and records the host's name for
+# it.
 #
 # Run by /etc/profile.d/toolbox-terminal.sh the first time; run it again
-# after changing the hostname, or with --no-ptyxis to leave Ptyxis alone.
+# after changing the hostname.
 set -euo pipefail
 
-ptyxis=1
-if [ "${1:-}" = --no-ptyxis ]; then
-    ptyxis=
-    shift
-fi
 if [ "${1:-}" = -h ] || [ "${1:-}" = --help ] || [ $# -gt 1 ]; then
     sed -n '2,/^set -e/{/^set -e/d;s/^# \{0,1\}//;p}' "$0"
     exit 0
@@ -41,13 +33,4 @@ id=$(podman container inspect --format '{{.Id}}' "$name")
 mkdir -p "$state"
 touch "$state/$id"
 
-if [ -n "$ptyxis" ] && gsettings list-schemas 2> /dev/null | grep -qx org.gnome.Ptyxis; then
-    profile=$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'")
-    if [ -n "$profile" ]; then
-        gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/" \
-            default-container "$id"
-        printf '%s\n' "$id" > "$state/ptyxis"
-        echo "Ptyxis opens new tabs in $name; choose My Computer from its menu for the host."
-    fi
-fi
 echo "Terminals now start in $name."

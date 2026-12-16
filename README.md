@@ -56,7 +56,7 @@ which Fedora builds for x86_64 only.
 | [resvg](resvg/resvg.spec) | https://github.com/linebender/resvg |
 | [rpmfission-image-trust](rpmfission-image-trust/rpmfission-image-trust.spec) (signature policy for the Silverblue image) | (this repository) |
 | [tomesole](tomesole/tomesole.spec) (Library Genesis client) | https://github.com/ChrisThoma/tomesole |
-| [toolbox-terminal](toolbox-terminal/toolbox-terminal.spec) (every terminal in a toolbox container, with the host's prompt) | (this repository) |
+| [toolbox-terminal](toolbox-terminal/toolbox-terminal.spec) (terminals in a toolbox container, with the host's prompt) | (this repository) |
 | [tui-torrent](tui-torrent/tui-torrent.spec) | https://github.com/QuintenWiggill/tui-torrent |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
 | [vocalinux](vocalinux/vocalinux.spec) | https://github.com/VocaHQ/vocalinux |
@@ -172,12 +172,10 @@ rpm-ostree install toolbox-terminal
 
 The first terminal after a reboot sets it up for the user, running
 `toolbox-terminal-setup`: it creates toolbox's default container,
-`fedora-toolbox-<release>`, if missing, links the host's prompt into the
-container's `/etc/profile.d` through `/run/host`, and sets Ptyxis's default
-profile to open tabs in the container. In Ptyxis, "My Computer" in the tab
-menu still opens a shell on the host; that first tab enters the container
-once it is set up. Other terminals start bash on the host, which enters the
-container.
+`fedora-toolbox-<release>`, if missing, and links the host's prompt into the
+container's `/etc/profile.d` through `/run/host`. Terminals start bash on the
+host, which enters the container. Ptyxis, which has its own support for
+containers, is left alone and works as usual.
 
 Shells of root, over SSH, without a terminal or with `NO_TOOLBOX=1` stay on
 the host, as does a terminal whose container cannot start. In the container,

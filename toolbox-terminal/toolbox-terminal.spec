@@ -3,8 +3,8 @@
 
 Name:           toolbox-terminal
 Version:        1
-Release:        4%{?dist}
-Summary:        Open every terminal inside a toolbox container
+Release:        5%{?dist}
+Summary:        Open terminals inside a toolbox container
 
 License:        MIT
 
@@ -20,8 +20,6 @@ BuildRequires:  bash
 Requires:       bash
 Requires:       podman
 Requires:       toolbox
-# gsettings, to set Ptyxis's profile
-Requires:       glib2
 
 %description
 Makes a user's terminals start inside a toolbox container, with the prompt
@@ -29,12 +27,11 @@ the host shows: the host's name and colours, without the container's mark.
 The container is toolbox's default, created on first use, or the one named
 by TOOLBOX_CONTAINER.
 
-Ptyxis is set to open new tabs in the container, and "My Computer" in its
-menu still opens a shell on the host. Other terminals start bash on the
-host, which enters the container. Shells of root, over SSH, without a
-terminal or with NO_TOOLBOX=1 set stay on the host, as does a terminal whose
-container cannot start. In the container, host-shell opens a shell on the
-host. toolbox-terminal-setup sets up another container.
+Terminals start bash on the host, which enters the container. Ptyxis, which
+has its own support for containers, is left alone. Shells of root, over SSH,
+without a terminal or with NO_TOOLBOX=1 set stay on the host, as does a
+terminal whose container cannot start. In the container, host-shell opens a
+shell on the host. toolbox-terminal-setup sets up another container.
 
 podman in the container runs the host's, so that podman-compose, installed in
 the container, works there.
@@ -61,6 +58,9 @@ sh -n %{buildroot}%{_datadir}/toolbox-terminal/bin/podman
 %{_datadir}/toolbox-terminal/
 
 %changelog
+* Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 1-5
+- Leave Ptyxis alone: neither set its profile nor enter the container in it
+
 * Tue Dec 15 2026 Martin Rixham <martin.rixham@gmail.com> - 1-4
 - Run the host's podman in the container, for podman-compose
 
