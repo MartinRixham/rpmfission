@@ -54,7 +54,9 @@ jobs:
       # packages build in every chroot. A spec's rpmfission-fedora lines
       # limit the releases it builds for (see .github/scripts/release-ok.sh),
       # so that a package can have a spec per range of releases, such as
-      # ffmpeg and ffmpeg8.
+      # ffmpeg and ffmpeg8. A spec with a rpmfission-waits-for-fedora line is
+      # left out of the releases where Fedora has an older version than it (see
+      # .github/scripts/fedora-ready.sh), which keep their published build.
       #
       # A package with a BuildRequires on another package of this repository
       # (<pkg>, <pkg>-devel, <pkg>-libs, <pkg>-static or python3-<pkg>)
@@ -128,6 +130,24 @@ jobs:
             set_stage "$package"
           done
 
+          # Chroots a package waits for, as "<package> <release> <arch>". If
+          # Fedora's version cannot be found the package is built anyway.
+          declare -A waiting=()
+          for package in $all; do
+            for release in $(jq -r '.[]' <<< "$FEDORA_RELEASES"); do
+              for arch in $(jq -r '.[]' <<< "$FEDORA_ARCHES"); do
+                rc=0
+                message=$(.github/scripts/fedora-ready.sh "$release" "$arch" \
+                  "$package/$package.spec" 2>&1) || rc=$?
+                case $rc in
+                  0) ;;
+                  1) waiting["$package $release $arch"]=$message ;;
+                  *) echo "::warning::$message" ;;
+                esac
+              done
+            done
+          done
+
           builds_for() {
             local release=$1 arch=$2 package exclusive exclude
             shift 2
@@ -139,6 +159,10 @@ jobs:
                 continue
               fi
               grep -qw -- "$arch" <<< "$exclude" && continue
+              if [ -n "${waiting["$package $release $arch"]:-}" ]; then
+                echo "::notice::${waiting["$package $release $arch"]}" >&2
+                continue
+              fi
               echo "$package"
             done
           }

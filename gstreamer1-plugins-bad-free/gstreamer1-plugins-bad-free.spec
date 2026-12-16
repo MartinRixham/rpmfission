@@ -12,6 +12,10 @@
 # for (see update/check-updates.sh). On an update, take
 # Fedora's new spec and redo the changes marked "rpmfission".
 #
+# It builds against GStreamer of at least its own version, so it is not built
+# for a release that does not have Fedora's yet (see
+# .github/scripts/fedora-ready.sh):
+# rpmfission-waits-for-fedora: gstreamer1-plugins-bad-free
 # rpmfission-follows-fedora: gstreamer1-plugins-bad-free
 # rpmfission-fedora-patches: gstreamer1-plugins-bad-free
 # Our own fix, not Fedora's:
@@ -48,7 +52,7 @@
 #global shortcommit %(c=%{gitcommit}; echo ${c:0:5})
 
 Name:           gstreamer1-plugins-bad-free
-Version:        1.28.9
+Version:        1.28.10
 # rpmfission: suffix, newer than Fedora's build of the same Release
 Release:        1%{?dist}.1
 Summary:        GStreamer streaming media framework "bad" plugins
@@ -956,6 +960,14 @@ EOF
 
 
 %changelog
+* Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 1.28.10-1.1
+- v4l2codecs: give output buffers the display size, so that videoconvert
+  does not squash video whose size is not aligned (1080p by 8 lines)
+- Build for aarch64 only
+
+* Fri Dec 11 2026 Gwyn Ciesla <gwync@protonmail.com> - 1.28.10-1
+- 1.28.10
+
 * Mon Nov 09 2026 Martin Rixham <martin.rixham@gmail.com> - 1.28.9-1.1
 - v4l2codecs: give output buffers the display size, so that videoconvert
   does not squash video whose size is not aligned (1080p by 8 lines)

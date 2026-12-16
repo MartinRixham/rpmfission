@@ -3,7 +3,9 @@ name: Check upstream releases
 # Keeps an issue open for each package whose upstream GitHub repository has a
 # newer release (see update/check-updates.sh), for each package
 # whose patches differ from those of the Fedora package it takes them from
-# (see update/check-fedora-patches.sh), and for each package whose
+# (see update/check-fedora-patches.sh), for each package that can now be built
+# for a Fedora release it waited for (see update/check-rebuilds.sh), and for
+# each package whose
 # published RPMs have dependencies Fedora no longer meets (see
 # update/check-repoclosure.sh). The run fails while any such
 # problem remains. It also rebuilds the Silverblue image (see
@@ -45,6 +47,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: update/check-fedora-patches.sh
+
+      # Even if an earlier check failed
+      - name: Check for packages Fedora has caught up with
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: update/check-rebuilds.sh
 
       # Even if an earlier check failed
       - name: Check the published RPMs' dependencies

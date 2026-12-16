@@ -298,6 +298,10 @@ without changes:
   `<`, `<=`, `>`, `>=` and `=`) that limit the Fedora releases the package
   builds for, such as `< 45`. A package can so have a spec per range of
   releases, as `ffmpeg` and `ffmpeg8` do. A malformed line fails the build.
+- `# rpmfission-waits-for-fedora: <package>`: an optional spec comment that
+  leaves the package out of a Fedora release whose stable repositories have an
+  older version of that Fedora package than the spec's. The build already
+  published for the release stays until Fedora catches up.
 - `<name>/sources.sh`: an optional hook that generates sources that cannot be
   downloaded, such as vendored Rust crates or node_modules. It runs in a
   directory that already holds the spec's downloaded sources.
@@ -316,7 +320,7 @@ rebuilds it with `mock` in the `fedora-<release>-<arch>` chroot, on a GitHub
 runner of that architecture (`ubuntu-24.04-arm` for aarch64). A package whose
 `ExclusiveArch` or `ExcludeArch` rules out an architecture is not built
 for it, nor is a package for a release its `rpmfission-fedora` lines rule
-out. The network is
+out, or that its `rpmfission-waits-for-fedora` line waits for. The network is
 off during the RPM build. The published repository uses COPR's per-chroot
 layout (`fedora-$releasever-$basearch/`).
 
@@ -433,6 +437,13 @@ gets a new version of it. `mesa-freeworld` follows `mesa-dri-drivers` this
 way, and `gstreamer1-plugins-bad-free` and `mesa` follow Fedora's own
 packages. To update one, take Fedora's new spec and redo the changes the spec
 marks.
+
+Fedora's releases do not all get an update on the same day. A spec that needs
+Fedora's packages at its own version, such as `gstreamer1-plugins-bad-free`,
+has a `# rpmfission-waits-for-fedora: <package>` line, and is not built for a
+release that is behind. Once that release has caught up, the same workflow
+keeps an issue titled `<name>: rebuild needed` open, and fails the run, until
+the package is built for it: run the **Build RPMs** workflow with its name.
 
 The same workflow also runs `dnf repoclosure` on the newest published build of
 each package, for every chroot, against Fedora's `fedora`, `updates` and

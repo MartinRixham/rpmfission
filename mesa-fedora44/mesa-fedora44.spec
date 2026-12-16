@@ -78,6 +78,7 @@
 %endif
 
 %if !0%{?rhel}
+%global with_gfxstream 1
 %global with_libunwind 1
 %global with_lmsensors 1
 %global with_virtio    1
@@ -89,29 +90,27 @@
 %bcond_with valgrind
 %endif
 
-%global vulkan_drivers swrast%{?base_vulkan}%{?intel_platform_vulkan}%{?asahi_platform_vulkan}%{?extra_platform_vulkan}%{?with_nvk:,nouveau}%{?with_virtio:,virtio}%{?with_d3d12:,microsoft-experimental}
+%global vulkan_drivers swrast%{?base_vulkan}%{?intel_platform_vulkan}%{?asahi_platform_vulkan}%{?extra_platform_vulkan}%{?with_nvk:,nouveau}%{?with_virtio:,virtio}%{?with_gfxstream:,gfxstream}%{?with_d3d12:,microsoft-experimental}
 
 %if 0%{?with_nvk} && 0%{?rhel}
 %global vendor_nvk_crates 1
 %endif
 
-# We've gotten a report that enabling LTO for mesa breaks some games. See
-# https://bugzilla.redhat.com/show_bug.cgi?id=1862771 for details.
-# Disable LTO for now
+# LTO is not supported: https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/39671
 %global _lto_cflags %nil
 
 Name:           mesa
 Summary:        Mesa graphics libraries
-Version:        26.2.8
+Version:        26.3.2
 # rpmfission: suffix, newer than Fedora's build of the same Release
-Release:        1%{?dist}.1
+Release:        3%{?dist}.1
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            https://mesa3d.org
 
 # The "Version" field for release candidates has the format: A.B.C~rcX
 # However, the tarball has the format: A.B.C-rcX.
 # The "ver" variable contains the version in the second format.
-%global ver %{gsub %version ~ -}
+%global ver %(echo %{version} | tr '~' '-')
 
 Source0:        https://archive.mesa3d.org/mesa-%{ver}.tar.xz
 # src/gallium/auxiliary/postprocess/pp_mlaa* have an ... interestingly worded license.
@@ -131,11 +130,11 @@ ExclusiveArch:  aarch64
 # https://gitlab.freedesktop.org/mesa/mesa/-/tree/main/subprojects
 # but we generally want the latest compatible versions
 %global rust_paste_ver 1.0.15
-%global rust_proc_macro2_ver 1.0.106
-%global rust_quote_ver 1.0.44
-%global rust_syn_ver 2.0.115
-%global rust_unicode_ident_ver 1.0.23
-%global rustc_hash_ver 2.1.1
+%global rust_proc_macro2_ver 1.0.107
+%global rust_quote_ver 1.0.47
+%global rust_syn_ver 2.0.119
+%global rust_unicode_ident_ver 1.0.26
+%global rustc_hash_ver 2.1.3
 Source10:       https://crates.io/api/v1/crates/paste/%{rust_paste_ver}/download#/paste-%{rust_paste_ver}.tar.gz
 Source11:       https://crates.io/api/v1/crates/proc-macro2/%{rust_proc_macro2_ver}/download#/proc-macro2-%{rust_proc_macro2_ver}.tar.gz
 Source12:       https://crates.io/api/v1/crates/quote/%{rust_quote_ver}/download#/quote-%{rust_quote_ver}.tar.gz
@@ -143,7 +142,22 @@ Source13:       https://crates.io/api/v1/crates/syn/%{rust_syn_ver}/download#/sy
 Source14:       https://crates.io/api/v1/crates/unicode-ident/%{rust_unicode_ident_ver}/download#/unicode-ident-%{rust_unicode_ident_ver}.tar.gz
 Source15:       https://crates.io/api/v1/crates/rustc-hash/%{rustc_hash_ver}/download#/rustc-hash-%{rustc_hash_ver}.tar.gz
 
-BuildRequires:  meson >= 1.3.0
+# rpmfission: without Fedora's .inc files (Source100 to Source401), which only
+# build dependencies that CentOS lacks. rpmspec cannot parse a spec that
+# includes them unless _sourcedir is set, as the workflows do not.
+
+%if !0%{?rhel} || 0%{?rhel} >= 10
+# Not available in CentOS 9
+%global with_libdisplay_info 1
+BuildRequires:  pkgconfig(libdisplay-info)
+BuildRequires:  pkgconfig(wayland-protocols) >= 1.49
+%endif
+
+# meson: check TLSDESC support with a shared library
+# https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/45593
+Patch0:         0001-meson-check-TLSDESC-support-with-a-shared-library.patch
+
+BuildRequires:  meson
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  libstdc++-static
@@ -163,11 +177,9 @@ BuildRequires:  pkgconfig(expat)
 BuildRequires:  pkgconfig(zlib) >= 1.2.3
 BuildRequires:  pkgconfig(libzstd)
 BuildRequires:  pkgconfig(wayland-scanner)
-BuildRequires:  pkgconfig(wayland-protocols) >= 1.41
 BuildRequires:  pkgconfig(wayland-client) >= 1.11
 BuildRequires:  pkgconfig(wayland-server) >= 1.11
 BuildRequires:  pkgconfig(wayland-egl-backend) >= 3
-BuildRequires:  pkgconfig(libdisplay-info)
 BuildRequires:  pkgconfig(x11)
 BuildRequires:  pkgconfig(xext)
 BuildRequires:  pkgconfig(xdamage) >= 1.1
@@ -204,9 +216,11 @@ BuildRequires:  xtensor-devel
 %endif
 %if 0%{?with_opencl} || 0%{?with_nvk} || 0%{?with_asahi} || 0%{?with_panfrost}
 BuildRequires:  clang-devel
-BuildRequires:  pkgconfig(libclc)
 BuildRequires:  pkgconfig(SPIRV-Tools)
+%if !0%{?rhel} || 0%{?eln}
+# Dependency not available in CentOS, bundled instead
 BuildRequires:  pkgconfig(LLVMSPIRVLib)
+%endif
 %endif
 %if 0%{?with_opencl} || 0%{?with_nvk}
 BuildRequires:  bindgen
@@ -218,6 +232,7 @@ BuildRequires:  cargo-rpm-macros
 %endif
 %if 0%{?with_opencl}
 BuildRequires:  libstdc++-static
+BuildRequires:  pkgconfig(libclc)
 %endif
 %if 0%{?with_nvk}
 BuildRequires:  cbindgen
@@ -236,6 +251,9 @@ BuildRequires:  pkgconfig(vulkan)
 %endif
 %if 0%{?with_d3d12}
 BuildRequires:  pkgconfig(DirectX-Headers) >= 1.619.1
+%endif
+%if 0%{?with_virtio}
+BuildRequires:  venus-protocol-devel
 %endif
 
 %description
@@ -473,7 +491,7 @@ rewrite_wrap_file rustc-hash
   -Dgallium-rusticl=true \
 %endif
   -Dvulkan-drivers=%{?vulkan_drivers} \
-  -Dvulkan-layers=device-select,anti-lag \
+  -Dvulkan-layers=device-select \
   -Dgles1=enabled \
   -Dgles2=enabled \
   -Dopengl=true \
@@ -487,6 +505,7 @@ rewrite_wrap_file rustc-hash
   -Dshared-llvm=enabled \
   -Dvalgrind=%{?with_valgrind:enabled}%{!?with_valgrind:disabled} \
   -Dbuild-tests=false \
+  -Ddisplay-info=%{?with_libdisplay_info:enabled}%{!?with_libdisplay_info:disabled} \
 %if !0%{?with_libunwind}
   -Dlibunwind=disabled \
 %endif
@@ -723,16 +742,19 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 %{_datadir}/drirc.d/00-lavapipe-defaults.conf
 %{_libdir}/libVkLayer_MESA_device_select.so
 %{_datadir}/vulkan/implicit_layer.d/VkLayer_MESA_device_select.json
-%{_libdir}/libVkLayer_MESA_anti_lag.so
-%{_datadir}/vulkan/implicit_layer.d/VkLayer_MESA_anti_lag.json
 %if 0%{?with_virtio}
 %{_libdir}/libvulkan_virtio.so
 %{_datadir}/vulkan/icd.d/virtio_icd.*.json
 %{_datadir}/drirc.d/00-venus-defaults.conf
 %endif
+%if 0%{?with_gfxstream}
+%{_libdir}/libvulkan_gfxstream.so
+%{_datadir}/vulkan/icd.d/gfxstream_vk_icd.*.json
+%endif
 %if 0%{?with_vulkan_hw}
 %{_libdir}/libvulkan_radeon.so
 %{_datadir}/drirc.d/00-radv-defaults.conf
+%{_datadir}/drirc.d/01-radv-performance.conf
 %{_datadir}/vulkan/icd.d/radeon_icd.*.json
 %if 0%{?with_nvk}
 %{_libdir}/libvulkan_nouveau.so
@@ -775,6 +797,12 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 
 %changelog
 # rpmfission: Fedora's changelog is made from its dist-git history
+* Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 26.3.2-3.1
+- Honeykrisp: honour the plane offsets of imported dmabufs, which fixes video
+  from the Apple video decoder in GTK's Vulkan renderer
+- Build for aarch64 only
+- Fedora's 26.3.2-3 otherwise
+
 * Wed Dec 02 2026 Martin Rixham <martin.rixham@gmail.com> - 26.2.8-1.1
 - Honeykrisp: honour the plane offsets of imported dmabufs, which fixes video
   from the Apple video decoder in GTK's Vulkan renderer

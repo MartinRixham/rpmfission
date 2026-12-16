@@ -24,7 +24,7 @@
 %global _lto_cflags %{nil}
 
 Name:           mesa-freeworld
-Version:        26.2.8
+Version:        26.3.2
 Release:        1%{?dist}
 Summary:        Mesa VA-API drivers with all video codecs
 
@@ -50,7 +50,7 @@ BuildRequires:  llvm-devel
 # build when Fedora's mesa is at another version.
 BuildRequires:  mesa-dri-drivers%{?_isa} = %{version}
 BuildRequires:  lm_sensors-devel
-BuildRequires:  meson >= 1.3.0
+BuildRequires:  meson >= 1.5.0
 BuildRequires:  pkgconfig(DirectX-Headers) >= 1.619.1
 BuildRequires:  pkgconfig(dri2proto) >= 2.8
 BuildRequires:  pkgconfig(expat)
@@ -69,7 +69,7 @@ BuildRequires:  pkgconfig(valgrind)
 BuildRequires:  pkgconfig(vulkan)
 BuildRequires:  pkgconfig(wayland-client) >= 1.11
 BuildRequires:  pkgconfig(wayland-egl-backend) >= 3
-BuildRequires:  pkgconfig(wayland-protocols) >= 1.41
+BuildRequires:  pkgconfig(wayland-protocols) >= 1.49
 BuildRequires:  pkgconfig(wayland-scanner)
 BuildRequires:  pkgconfig(wayland-server) >= 1.11
 BuildRequires:  pkgconfig(x11)
@@ -151,6 +151,7 @@ over Fedora's drivers, which leave out H.264, H.265 and VC-1.
     -Dshared-llvm=enabled \
     -Dvalgrind=enabled \
     -Dbuild-tests=false \
+    -Ddisplay-info=enabled \
     -Dandroid-libbacktrace=disabled \
     -Dspirv-tools=enabled
 %meson_build
@@ -214,6 +215,9 @@ fi
 %{_libdir}/dri-freeworld/virtio_gpu_drv_video.so
 
 %changelog
+* Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 26.3.2-1
+- Update to 26.3.2 upstream release
+
 * Wed Dec 02 2026 Martin Rixham <martin.rixham@gmail.com> - 26.2.8-1
 - Update to 26.2.8 upstream release
 
