@@ -1,4 +1,7 @@
 name: Build RPMs
+# The packages of a run started by hand or by update/check-rebuilds.sh, which
+# finds its earlier runs by this name; GitHub's default for other events
+run-name: ${{ inputs.packages && format('Build {0}', inputs.packages) || '' }}
 
 on:
   push:

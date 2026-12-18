@@ -440,8 +440,9 @@ Fedora's releases do not all get an update on the same day. A spec that needs
 Fedora's packages at its own version, such as `gstreamer1-plugins-bad-free`,
 has a `# rpmfission-waits-for-fedora: <package>` line, and is not built for a
 release that is behind. Once that release has caught up, the same workflow
-keeps an issue titled `<name>: rebuild needed` open, and fails the run, until
-the package is built for it: run the **Build RPMs** workflow with its name.
+runs the **Build RPMs** workflow for the package. Only if that fails does it
+keep an issue titled `<name>: rebuild failed` open, and fail the run, until the
+build is published; it does not retry the same commit.
 
 The same workflow also runs `dnf repoclosure` on the newest published build of
 each package, for every chroot, against Fedora's `fedora`, `updates` and
