@@ -3,7 +3,7 @@
 
 Name:           toolbox-terminal
 Version:        1
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        Open terminals inside a toolbox container
 
 License:        MIT
@@ -24,8 +24,8 @@ Requires:       toolbox
 %description
 Makes a user's terminals start inside a toolbox container, with the prompt
 the host shows: the host's name and colours, without the container's mark.
-The container is toolbox's default, created on first use, or the one named
-by TOOLBOX_CONTAINER.
+The container is fedora-toolbox, created on first use from the latest stable
+Fedora, or the one named by TOOLBOX_CONTAINER.
 
 Terminals start bash on the host, which enters the container. Ptyxis, which
 has its own support for containers, is left alone. Shells of root, over SSH,
@@ -58,6 +58,10 @@ sh -n %{buildroot}%{_datadir}/toolbox-terminal/bin/podman
 %{_datadir}/toolbox-terminal/
 
 %changelog
+* Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 1-6
+- Create the container, now fedora-toolbox, from the latest stable Fedora
+  instead of toolbox's default image
+
 * Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 1-5
 - Leave Ptyxis alone: neither set its profile nor enter the container in it
 

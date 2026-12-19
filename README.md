@@ -171,11 +171,14 @@ rpm-ostree install toolbox-terminal
 ```
 
 The first terminal after a reboot sets it up for the user, running
-`toolbox-terminal-setup`: it creates toolbox's default container,
-`fedora-toolbox-<release>`, if missing, and links the host's prompt into the
-container's `/etc/profile.d` through `/run/host`. Terminals start bash on the
-host, which enters the container. Ptyxis, which has its own support for
-containers, is left alone and works as usual.
+`toolbox-terminal-setup`: it creates the container `fedora-toolbox`, if
+missing, from the latest stable Fedora, whatever the host's release, and links
+the host's prompt into the container's `/etc/profile.d` through `/run/host`.
+The container keeps its release; to move to a newer one, remove it with
+`podman rm -f fedora-toolbox` on the host and open a terminal, which loses what
+was installed in it. Terminals start bash on the host, which enters the
+container. Ptyxis, which has its own support for containers, is left alone and
+works as usual.
 
 Shells of root, over SSH, without a terminal or with `NO_TOOLBOX=1` stay on
 the host, as does a terminal whose container cannot start. In the container,

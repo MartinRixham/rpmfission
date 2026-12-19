@@ -1,7 +1,7 @@
 #!/bin/bash
 # toolbox-terminal-setup [<container>]: makes <container> the user's
-# terminal container, by default $TOOLBOX_CONTAINER or toolbox's own
-# (fedora-toolbox-<release>), creating it if it is missing. Links
+# terminal container, by default $TOOLBOX_CONTAINER or fedora-toolbox,
+# creating it from the latest stable Fedora if it is missing. Links
 # /usr/share/toolbox-terminal/prompt.sh into the container's /etc/profile.d,
 # so that its shells show the host's prompt, and records the host's name for
 # it.
@@ -15,12 +15,17 @@ if [ "${1:-}" = -h ] || [ "${1:-}" = --help ] || [ $# -gt 1 ]; then
     exit 0
 fi
 
-name=${1:-${TOOLBOX_CONTAINER:-$(. /etc/os-release && echo "$ID-toolbox-$VERSION_ID")}}
+# The latest stable Fedora, whatever the host is
+image=registry.fedoraproject.org/fedora-toolbox:latest
+name=${1:-${TOOLBOX_CONTAINER:-fedora-toolbox}}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/toolbox-terminal
 
 if ! podman container exists "$name"; then
     echo "Creating toolbox container $name..."
-    toolbox create -y --container "$name"
+    # toolbox would use an old "latest" already pulled. If this fails, it
+    # tries to pull the image itself
+    podman pull --policy newer "$image" || true
+    toolbox create -y --image "$image" --container "$name"
 fi
 # Starts it, as podman exec needs
 toolbox run --container "$name" true

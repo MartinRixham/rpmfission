@@ -7,7 +7,7 @@
 # support for containers.
 #
 # Set in the environment, such as in ~/.config/environment.d/*.conf:
-#   TOOLBOX_CONTAINER=<name>   the container (default: toolbox's own)
+#   TOOLBOX_CONTAINER=<name>   the container (default: fedora-toolbox)
 #   NO_TOOLBOX=1               stay on the host
 # "NO_TOOLBOX=1 bash" opens one host shell; so does "host-shell" in the
 # container.
@@ -25,7 +25,7 @@ if [ -z "${NO_TOOLBOX:-}" ] && ! [ -e /run/.containerenv ] && [ -z "${container:
 
     __toolbox_terminal() {
         local state=${XDG_STATE_HOME:-$HOME/.local/state}/toolbox-terminal
-        local name=${TOOLBOX_CONTAINER:-$(. /etc/os-release && echo "$ID-toolbox-$VERSION_ID")}
+        local name=${TOOLBOX_CONTAINER:-fedora-toolbox}
         local id
 
         id=$(podman container inspect --format '{{.Id}}' "$name" 2> /dev/null)

@@ -75,10 +75,10 @@ echo "== A user's terminal sets up and enters a missing container"
 out=$(shell tester)
 grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered: $out"
 grep -q ON-HOST <<< "$out" && fail "the host shell ran on: $out"
-logged -x 'toolbox create -y --container fedora-toolbox-[0-9]*' || fail "the container was not created"
+logged -x 'toolbox create -y --image registry.fedoraproject.org/fedora-toolbox:latest --container fedora-toolbox' || fail "the container was not created"
 logged 'zz-toolbox-terminal.sh' || fail "the prompt was not linked into the container"
 logged -x '.*/etc/toolbox-terminal-host sh myhost.example' || fail "the host's name was not recorded"
-logged -x 'toolbox enter fedora-toolbox-[0-9]*' || fail "toolbox enter was not run: $(cat "$log")"
+logged -x 'toolbox enter fedora-toolbox' || fail "toolbox enter was not run: $(cat "$log")"
 
 echo "== Once set up, it is entered directly"
 out=$(shell tester)
@@ -103,7 +103,7 @@ grep -q ON-HOST <<< "$out" || fail "the host shell did not run in Ptyxis: $out"
 echo "== A removed container is created again outside Ptyxis"
 out=$(shell tester)
 grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered: $out"
-logged -x 'toolbox create -y --container fedora-toolbox-[0-9]*' || fail "the container was not created again"
+logged -x 'toolbox create -y --image registry.fedoraproject.org/fedora-toolbox:latest --container fedora-toolbox' || fail "the container was not created again"
 
 for case in "root" "tester NO_TOOLBOX=1" "tester STUB_RUN_RC=1"; do
     echo "== Stays on the host: $case"
