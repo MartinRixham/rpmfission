@@ -55,9 +55,11 @@ which Fedora builds for x86_64 only.
 | [pywhispercpp](pywhispercpp/pywhispercpp.spec) (Fedora's, built against `whisper`) | https://github.com/absadiki/pywhispercpp |
 | [resvg](resvg/resvg.spec) | https://github.com/linebender/resvg |
 | [rpmfission-image-trust](rpmfission-image-trust/rpmfission-image-trust.spec) (signature policy for the Silverblue image) | (this repository) |
+| [text2num](text2num/text2num.spec) (Python module, for `tuxtalk`) | https://github.com/allo-media/text2num |
 | [tomesole](tomesole/tomesole.spec) (Library Genesis client) | https://github.com/ChrisThoma/tomesole |
 | [toolbox-terminal](toolbox-terminal/toolbox-terminal.spec) (terminals in a toolbox container, with the host's prompt) | (this repository) |
 | [tui-torrent](tui-torrent/tui-torrent.spec) | https://github.com/QuintenWiggill/tui-torrent |
+| [tuxtalk](tuxtalk/tuxtalk.spec) (voice dictation, built from source to run on whisper.cpp alone) | https://github.com/ronb1964/TuxTalk |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
 | [vocalinux](vocalinux/vocalinux.spec) | https://github.com/VocaHQ/vocalinux |
 | [whisper](whisper/whisper.spec) (whisper.cpp, accelerated with Vulkan) | https://github.com/ggml-org/whisper.cpp |
@@ -284,6 +286,28 @@ upgrade, so if Fedora's `python3-pywhispercpp` is already installed, as
 sudo rpm -e --nodeps python3-pywhispercpp
 sudo dnf install python3-pywhispercpp
 ```
+
+`tuxtalk` is another dictation app: hold F8, speak, and the text is typed at
+the cursor. It runs NVIDIA's Parakeet as well as Whisper models, and corrects
+and formats what was said:
+
+```sh
+sudo dnf install tuxtalk
+```
+
+Its first start downloads a model and offers to set up its hotkey helper, a
+system service that reads the keyboard, so that no `input` group is needed.
+Removing the package removes the helper.
+
+Upstream's own packages are for x86_64 only, and run models on the processor
+with libraries Fedora does not package. This build has TuxTalk's patched
+whisper.cpp in `/usr/lib64/tuxtalk` and runs every model on it, on the GPU
+through Vulkan, Apple Silicon's included, or on the processor. CUDA is left
+out, so NVIDIA cards use Vulkan too. The optional AI corrections still
+download llama.cpp's own build of its server when they are turned on.
+
+A new version of TuxTalk can move to another whisper.cpp, which the build
+checks: set `whisper_cpp_version` in its spec to match.
 
 ## Layout
 
