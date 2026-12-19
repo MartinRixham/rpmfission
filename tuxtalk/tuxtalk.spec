@@ -67,6 +67,7 @@ BuildRequires:  spirv-headers-devel
 BuildRequires:  vulkan-headers
 BuildRequires:  vulkan-loader-devel
 # For the import check
+BuildRequires:  gobject-introspection
 BuildRequires:  gtk3
 BuildRequires:  libayatana-appindicator-gtk3
 BuildRequires:  python3-cairo
@@ -75,7 +76,9 @@ BuildRequires:  python3-gobject
 
 Provides:       bundled(whisper-cpp) = %{whisper_cpp_version}
 
-# Typelibs and modules the Python metadata does not name
+# Typelibs and modules the Python metadata does not name. GTK's typelib needs
+# gobject-introspection's xlib one, which gtk3 does not require
+Requires:       gobject-introspection
 Requires:       gtk3
 Requires:       hicolor-icon-theme
 Requires:       libayatana-appindicator-gtk3

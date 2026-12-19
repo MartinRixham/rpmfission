@@ -6,7 +6,13 @@
 # libraries, so this is what tuxtalk-whisper-cpp.patch has to keep working.
 set -euo pipefail
 
-dnf -y -q install tuxtalk /usr/bin/ffmpeg > /dev/null
+# Without weak dependencies, so that a missing hard one shows
+dnf -y -q --setopt=install_weak_deps=False install tuxtalk /usr/bin/ffmpeg > /dev/null
+python3 -c '
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("AyatanaAppIndicator3", "0.1")
+from gi.repository import AyatanaAppIndicator3, Gtk'
 
 export HOME=$WORKDIR
 ffmpeg -loglevel error -i /usr/lib64/tuxtalk/speed-check.wav "$WORKDIR/speech.mp3"
