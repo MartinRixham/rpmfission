@@ -58,6 +58,7 @@ run > /dev/null || fail "the first start failed"
 logged '<create><--name><zellij-toolbox-setup>'
 logged '<registry.fedoraproject.org/fedora-toolbox:latest>'
 logged "<CONTAINER_HOST=unix://$STUB_DIR/podman/podman.sock>"
+logged 'addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo'
 logged 'systemctl --user enable --now podman.socket'
 logged '<rename><zellij-toolbox-setup><zellij-toolbox>'
 logged '<attach><a  b>'

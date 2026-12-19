@@ -134,7 +134,8 @@ bash -n %{buildroot}%{_bindir}/zellij
 %changelog
 * Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-2
 - Run zellij in a podman container, zellij-toolbox, created from the latest
-  fedora-toolbox image, with the host's prompt and podman
+  fedora-toolbox image, with the host's prompt and podman and the rpmfission
+  repository
 
 * Wed Nov 25 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-1
 - Update to 0.46.1

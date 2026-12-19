@@ -167,7 +167,8 @@ rpm-ostree does not allow.
 in the container. The first start creates it from the latest
 `fedora-toolbox` image, which takes a download. It has the host's prompt and
 name, and shares the home directory, `/tmp` and the network; the rest of the
-host is at `/run/host`. `sudo dnf install` in it needs no password.
+host is at `/run/host`. `sudo dnf install` in it needs no password,
+and has this repository enabled.
 
 `podman` in the container is a client of the host's, through `CONTAINER_HOST`
 and the user's `podman.socket`, which the first start enables. Paths in `-v`

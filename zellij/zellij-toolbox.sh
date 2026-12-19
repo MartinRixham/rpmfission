@@ -42,6 +42,8 @@ chmod 0440 /etc/sudoers.d/zellij-toolbox
 # Libraries zellij was linked to on an older Fedora, such as OpenSSL 3
 libs=$(ldd "/run/host$2" | sed -n "s/^[[:space:]]*\([^ ]*\) => not found.*/\1()(64bit)/p")
 dnf -y install podman-remote $libs
+# The repository this package comes from
+dnf config-manager addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo
 ln -sfn /usr/bin/podman-remote /usr/local/bin/podman
 '
 
