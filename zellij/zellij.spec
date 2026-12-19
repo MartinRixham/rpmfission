@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -24,6 +24,8 @@ Source1:        %{name}-%{version}-vendor.tar.xz
 Source2:        zellij.desktop
 # System-wide config, for users who have no config of their own
 Source3:        zellij-config.kdl
+# Installed as /usr/bin/zellij: runs the real one in a podman container
+Source4:        zellij-toolbox.sh
 # The logo is taller than wide and has no viewBox, so icon renderers that
 # scale it to a square squash the hexagon. Make the canvas square with the
 # hexagon centred.
@@ -44,6 +46,11 @@ BuildRequires:  pkgconfig(sqlite3)
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  desktop-file-utils
 
+# Used by zellij-toolbox.sh
+Requires:       bash
+Requires:       podman
+Requires:       util-linux-core
+
 # Used by the desktop entry
 Requires:       foot
 Requires:       droid-sans-mono-nerd-fonts
@@ -53,6 +60,10 @@ Zellij is a workspace aimed at developers, ops-oriented people and anyone who
 loves the terminal. It is a terminal multiplexer with a plugin system that
 lets you build your own layouts and tools in any language that compiles to
 WebAssembly.
+
+It runs in a podman container, zellij-toolbox, created on first use from the
+latest fedora-toolbox image, with the host's prompt. podman in the container is
+a client of the host's.
 
 %prep
 %autosetup -n %{name}-%{version} -p1 -a1
@@ -93,7 +104,8 @@ for shell in bash fish zsh; do
 done
 
 %install
-install -Dpm 0755 target/rpm/zellij %{buildroot}%{_bindir}/zellij
+install -Dpm 0755 target/rpm/zellij %{buildroot}%{_libexecdir}/zellij/zellij
+install -Dpm 0755 %{SOURCE4} %{buildroot}%{_bindir}/zellij
 install -Dpm 0644 completion.bash %{buildroot}%{bash_completions_dir}/zellij
 install -Dpm 0644 completion.fish %{buildroot}%{fish_completions_dir}/zellij.fish
 install -Dpm 0644 completion.zsh %{buildroot}%{zsh_completions_dir}/_zellij
@@ -103,12 +115,14 @@ install -Dpm 0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/zellij/config.kdl
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/zellij.desktop
-%{buildroot}%{_bindir}/zellij --version
+bash -n %{buildroot}%{_bindir}/zellij
+%{buildroot}%{_libexecdir}/zellij/zellij --version
 
 %files
 %license LICENSE.md LICENSE.dependencies cargo-vendor.txt
 %doc README.md CHANGELOG.md
 %{_bindir}/zellij
+%{_libexecdir}/zellij/
 %{bash_completions_dir}/zellij
 %{fish_completions_dir}/zellij.fish
 %{zsh_completions_dir}/_zellij
@@ -118,6 +132,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/zellij.desktop
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-2
+- Run zellij in a podman container, zellij-toolbox, created from the latest
+  fedora-toolbox image, with the host's prompt and podman
+
 * Wed Nov 25 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-1
 - Update to 0.46.1
 

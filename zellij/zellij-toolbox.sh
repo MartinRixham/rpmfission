@@ -1,0 +1,119 @@
+#!/bin/bash
+# Runs zellij in the podman container zellij-toolbox, creating it from the
+# latest fedora-toolbox image the first time. Arguments are zellij's.
+#
+# The container sees the host's files at /run/host, and runs the host's zellij
+# with the host's /etc/zellij and prompt from there, so they stay up to date
+# with the host. The user's home, /tmp and $XDG_RUNTIME_DIR are shared.
+#
+# podman in it is podman-remote, a client of the host's through the user's
+# podman.socket, which CONTAINER_HOST names.
+#
+# To start over with a new container: podman rm -f zellij-toolbox
+set -euo pipefail
+
+name=zellij-toolbox
+image=registry.fedoraproject.org/fedora-toolbox:latest
+zellij=/usr/libexec/zellij/zellij
+
+# Rootless podman is the user's: root, and shells already in a container, run
+# zellij where they are
+if [ "$EUID" -eq 0 ] || [ -e /run/.containerenv ]; then
+    exec "$zellij" "$@"
+fi
+
+runtime=${XDG_RUNTIME_DIR:-/run/user/$EUID}
+user=$(id -un)
+
+# Run as root in the new container, with the user's name as $1 and zellij's
+# path as $2
+# shellcheck disable=SC2016
+setup='
+set -eu
+# As the host resolves names, also after it changes network
+ln -sfn /run/host/etc/resolv.conf /etc/resolv.conf
+ln -sfn /run/host/etc/zellij /etc/zellij
+# The prompt of the host. bash skips the link if the host does not have it
+ln -sfn /run/host/etc/profile.d/bash-color-prompt.sh /etc/profile.d/bash-color-prompt.sh
+# For "zellij action" and the like in a pane
+ln -sfn "/run/host$2" /usr/local/bin/zellij
+printf "%s ALL=(ALL) NOPASSWD: ALL\n" "$1" > /etc/sudoers.d/zellij-toolbox
+chmod 0440 /etc/sudoers.d/zellij-toolbox
+# Libraries zellij was linked to on an older Fedora, such as OpenSSL 3
+libs=$(ldd "/run/host$2" | sed -n "s/^[[:space:]]*\([^ ]*\) => not found.*/\1()(64bit)/p")
+dnf -y install podman-remote $libs
+ln -sfn /usr/bin/podman-remote /usr/local/bin/podman
+'
+
+# Creates the container under another name until it is set up, so that an
+# interrupted setup is started over
+create() {
+    local new=$name-setup home
+    home=$(realpath "$HOME")
+    local volumes=(
+        --volume /:/run/host:rslave
+        --volume /tmp:/tmp:rslave
+        --volume "$runtime:$runtime:rslave"
+        --volume "$home:$HOME:rslave"
+    )
+    # /home is a link to /var/home on Silverblue
+    [ "$home" = "$HOME" ] || volumes+=(--volume "$home:$home:rslave")
+
+    echo "Creating the container $name..."
+    podman rm -f --ignore "$new" > /dev/null
+    # podman sets container=oci, which makes the prompt start with a ⬢
+    podman create --name "$new" --pull newer --init \
+        --userns keep-id --passwd-entry "$user:*:$EUID:$(id -g)::$HOME:/bin/bash" \
+        --uts host --network host --dns none --tz local \
+        --pids-limit -1 --ulimit host --security-opt label=disable \
+        "${volumes[@]}" --workdir "$HOME" \
+        --env HOME="$HOME" --env USER="$user" --env SHELL=/bin/bash \
+        --env XDG_RUNTIME_DIR="$runtime" \
+        --env CONTAINER_HOST="unix://$runtime/podman/podman.sock" \
+        --env TERMINFO_DIRS=/etc/terminfo:/usr/share/terminfo:/run/host/usr/share/terminfo \
+        --env container= \
+        "$image" sleep infinity > /dev/null &&
+        podman start "$new" > /dev/null &&
+        podman exec --user root "$new" sh -c "$setup" sh "$user" "$zellij" &&
+        systemctl --user enable --now podman.socket &&
+        podman rename "$new" "$name"
+}
+
+# One at a time, if several terminals are opened at once. podman must not
+# inherit the lock, as the container would keep it.
+(
+    flock 9
+    if ! podman container exists "$name" 9>&-; then
+        create 9>&- || {
+            echo "zellij: could not set up the container $name" >&2
+            exit 1
+        }
+    fi
+    podman start "$name" 9>&- > /dev/null
+) 9> "$runtime/$name.lock"
+
+# Of the terminal and the desktop session; unset ones are left out
+env=()
+for var in TERM COLORTERM NO_COLOR LANG "${!LC_@}" "${!ZELLIJ@}" \
+    DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS SSH_AUTH_SOCK \
+    DESKTOP_SESSION XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE; do
+    [ -z "${!var+set}" ] || env+=(--env "$var=${!var}")
+done
+
+tty=()
+if [ -t 0 ] && [ -t 1 ]; then
+    tty=(--tty)
+fi
+
+# In the current directory, or the host's one at /run/host if the container
+# does not have it. No detach keys: podman's would hold back Ctrl p.
+# shellcheck disable=SC2016
+exec podman exec --interactive "${tty[@]}" --detach-keys= "${env[@]}" "$name" sh -c '
+    cd "$1" 2> /dev/null || cd "/run/host$1" 2> /dev/null || cd
+    shift
+    zellij --version > /dev/null || {
+        echo "zellij does not run in this container, which may be older than the host." >&2
+        echo "To replace it, losing what was installed in it: podman rm -f '"$name"'" >&2
+        exit 1
+    }
+    exec zellij "$@"' sh "$PWD" "$@"

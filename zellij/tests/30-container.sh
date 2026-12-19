@@ -1,0 +1,72 @@
+#!/bin/bash
+# Installed, a user's zellij runs in the container zellij-toolbox: created
+# from fedora-toolbox:latest the first time, with CONTAINER_HOST set, and
+# entered directly after that. A failed setup is started over. Root's runs on
+# the host. podman and systemctl are stubbed, as the test runs in a container.
+set -euo pipefail
+
+dnf -y -q install zellij shadow-utils util-linux > /dev/null
+
+status=0
+fail() {
+    echo "FAIL: $*"
+    status=1
+}
+
+echo "== Root, and in a container: run directly"
+zellij --version | grep -q '^zellij ' || fail "zellij does not run directly"
+
+# The test container stands in for the host
+sed -i 's|/run/\.containerenv|/run/.containerenv-absent|' /usr/bin/zellij
+grep -q containerenv-absent /usr/bin/zellij
+
+id tester > /dev/null 2>&1 || useradd -m tester
+export STUB_DIR=$WORKDIR/state
+stub=$WORKDIR/stub
+mkdir -p "$stub" "$STUB_DIR"
+chmod 755 "$WORKDIR" "$stub"
+chown tester "$STUB_DIR"
+cat > "$stub/podman" <<'EOF2'
+#!/bin/bash
+{ printf '<%s>' "$@"; echo; } >> "$STUB_DIR/log"
+case "$1" in
+    container) [ -e "$STUB_DIR/exists" ] ;;
+    rename) touch "$STUB_DIR/exists" ;;
+    exec) [[ "$*" != *"--user root"* ]] || exit "${STUB_SETUP_RC:-0}" ;;
+esac
+EOF2
+printf '#!/bin/bash\necho "systemctl $*" >> "$STUB_DIR/log"\n' > "$stub/systemctl"
+chmod 755 "$stub"/*
+
+# run [<env>...]: the user runs "zellij attach 'a  b'"
+run() {
+    rm -f "$STUB_DIR/log"
+    runuser -u tester -- env -i HOME=/home/tester PATH="$stub:/usr/bin" TERM=foot \
+        XDG_RUNTIME_DIR="$STUB_DIR" STUB_DIR="$STUB_DIR" "$@" \
+        zellij attach "a  b" < /dev/null
+}
+logged() {
+    grep -qF -- "$1" "$STUB_DIR/log" || fail "not run: $1; but: $(cat "$STUB_DIR/log")"
+}
+
+echo "== A failed setup"
+run STUB_SETUP_RC=1 2> /dev/null && fail "a failed setup was ignored"
+grep -q '^<rename>' "$STUB_DIR/log" && fail "the container is used after a failed setup"
+
+echo "== The first start"
+run > /dev/null || fail "the first start failed"
+logged '<create><--name><zellij-toolbox-setup>'
+logged '<registry.fedoraproject.org/fedora-toolbox:latest>'
+logged "<CONTAINER_HOST=unix://$STUB_DIR/podman/podman.sock>"
+logged 'systemctl --user enable --now podman.socket'
+logged '<rename><zellij-toolbox-setup><zellij-toolbox>'
+logged '<attach><a  b>'
+
+echo "== Later starts"
+run || fail "a later start failed"
+grep -q '^<create>' "$STUB_DIR/log" && fail "the container was created again"
+logged '<start><zellij-toolbox>'
+logged '<TERM=foot>'
+logged '<attach><a  b>'
+
+exit "$status"

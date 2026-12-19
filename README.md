@@ -161,6 +161,28 @@ packages here (`video-drivers-apple`, `mesa`, `gstreamer1-plugins-bad-free`
 and `fairydust-kernel`) replace Fedora's or run bootloader scriptlets, which
 rpm-ostree does not allow.
 
+### Zellij in a container
+
+`zellij` runs in a podman container, `zellij-toolbox`, so its panes are shells
+in the container. The first start creates it from the latest
+`fedora-toolbox` image, which takes a download. It has the host's prompt and
+name, and shares the home directory, `/tmp` and the network; the rest of the
+host is at `/run/host`. `sudo dnf install` in it needs no password.
+
+`podman` in the container is a client of the host's, through `CONTAINER_HOST`
+and the user's `podman.socket`, which the first start enables. Paths in `-v`
+are the host's.
+
+The container keeps its Fedora release and what is installed in it. To replace
+it with a new one, which ends the sessions running in it:
+
+```sh
+podman rm -f zellij-toolbox
+```
+
+Root, and shells already in a container, run zellij directly. So does
+`/usr/libexec/zellij/zellij`, to run it on the host.
+
 ### DisplayPort over USB-C on Apple Silicon
 
 `fairydust-kernel` swaps Fedora Asahi Remix's 16K kernel (`kernel-16k`) for
