@@ -33,7 +33,9 @@
 # and refresh the patches from the fairydust branch. Take the signed source
 # RPM from the COPR's fedora-44-aarch64/Packages/k/, not srpm-builds/, which
 # COPR deletes once the build is done.
-# tests/30-newer-than-asahi.sh fails when Asahi has a newer kernel.
+# tests/30-newer-than-asahi.sh fails when Asahi has a newer kernel, and the
+# daily update check opens an issue:
+# rpmfission-follows-asahi: kernel-16k-core release
 #
 # Source: https://download.copr.fedorainfracloud.org/results/@asahi/kernel/fedora-44-aarch64/Packages/k/kernel-7.3.4-401.asahi.fc44.src.rpm
 # (all of Asahi's sources come from it; see sources.sh)

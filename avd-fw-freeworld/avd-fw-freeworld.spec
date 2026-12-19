@@ -9,6 +9,10 @@
 # 11236058). The third is needed on Asahi kernels up to asahi-7.2.14-1,
 # which read the codec config from the end of the firmware.
 #
+# The version follows Asahi's package, not the avd-fw releases: take the new
+# patches from their src.rpm when they update.
+# rpmfission-follows-asahi: avd-fw
+#
 # Installed by video-drivers-apple. "dnf swap avd-fw video-drivers-apple"
 # replaces Asahi's avd-fw. The firmware is loaded when the driver probes, so
 # reload it ("modprobe -r apple_avd; modprobe apple_avd") or reboot.

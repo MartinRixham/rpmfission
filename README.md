@@ -439,6 +439,14 @@ way, and `gstreamer1-plugins-bad-free` and `mesa` follow Fedora's own
 packages. To update one, take Fedora's new spec and redo the changes the spec
 marks.
 
+A `# rpmfission-follows-asahi: <package>` line does the same for a package in
+Asahi's `@asahi/kernel` COPR. `avd-fw-freeworld` follows `avd-fw` this way. To
+update it, take the version and patches from Asahi's new source package.
+
+With `release` after the package name, on either line, a new release of the
+same version counts as an update too. `fairydust-kernel` follows
+`kernel-16k-core` this way, as its release is Asahi's with a suffix.
+
 Fedora's releases do not all get an update on the same day. A spec that needs
 Fedora's packages at its own version, such as `gstreamer1-plugins-bad-free`,
 has a `# rpmfission-waits-for-fedora: <package>` line, and is not built for a
