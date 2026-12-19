@@ -57,7 +57,6 @@ which Fedora builds for x86_64 only.
 | [rpmfission-image-trust](rpmfission-image-trust/rpmfission-image-trust.spec) (signature policy for the Silverblue image) | (this repository) |
 | [text2num](text2num/text2num.spec) (Python module, for `tuxtalk`) | https://github.com/allo-media/text2num |
 | [tomesole](tomesole/tomesole.spec) (Library Genesis client) | https://github.com/ChrisThoma/tomesole |
-| [toolbox-terminal](toolbox-terminal/toolbox-terminal.spec) (terminals in a toolbox container, with the host's prompt) | (this repository) |
 | [tui-torrent](tui-torrent/tui-torrent.spec) | https://github.com/QuintenWiggill/tui-torrent |
 | [tuxtalk](tuxtalk/tuxtalk.spec) (voice dictation, built from source to run on whisper.cpp alone) | https://github.com/ronb1964/TuxTalk |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
@@ -161,41 +160,6 @@ The image is x86_64 only. Fedora Asahi Remix has no Atomic edition, and its
 packages here (`video-drivers-apple`, `mesa`, `gstreamer1-plugins-bad-free`
 and `fairydust-kernel`) replace Fedora's or run bootloader scriptlets, which
 rpm-ostree does not allow.
-
-### Terminals in a toolbox container
-
-`toolbox-terminal` starts terminals in a toolbox container, as if `toolbox
-enter` had been typed, with the prompt the host shows: its name and colours,
-without the container's ⬢. On Silverblue:
-
-```sh
-rpm-ostree install toolbox-terminal
-```
-
-The first terminal after a reboot sets it up for the user, running
-`toolbox-terminal-setup`: it creates the container `fedora-toolbox`, if
-missing, from the latest stable Fedora, whatever the host's release, and links
-the host's prompt into the container's `/etc/profile.d` through `/run/host`.
-The container keeps its release; to move to a newer one, remove it with
-`podman rm -f fedora-toolbox` on the host and open a terminal, which loses what
-was installed in it. Terminals start bash on the host, which enters the
-container. Ptyxis, which has its own support for containers, is left alone and
-works as usual.
-
-Shells of root, over SSH, without a terminal or with `NO_TOOLBOX=1` stay on
-the host, as does a terminal whose container cannot start. In the container,
-`host-shell` opens a shell on the host. To use another container, set
-`TOOLBOX_CONTAINER` (in `~/.config/environment.d/`) or run
-`toolbox-terminal-setup <container>`; run it again after changing the
-hostname, which the container cannot see.
-
-`podman` in the container is a client of the host's, as the container's own
-cannot start containers and breaks the host's. `toolbox-terminal-setup` enables
-the user's `podman.socket` on the host and installs `podman-remote` in the
-container; run it again for a container set up before version 1-7.
-`podman-compose` works there too, installed in the container with
-`sudo dnf install podman-compose`. Paths in `-v` are the host's. Commands
-`podman-remote` lacks, such as `podman unshare`, need `host-shell`.
 
 ### DisplayPort over USB-C on Apple Silicon
 
