@@ -4,7 +4,8 @@
 # creating it from the latest stable Fedora if it is missing. Links
 # /usr/share/toolbox-terminal/prompt.sh into the container's /etc/profile.d,
 # so that its shells show the host's prompt, and records the host's name for
-# it.
+# it. For podman in the container, enables the user's podman.socket on the host
+# and installs podman-remote in the container.
 #
 # Run by /etc/profile.d/toolbox-terminal.sh the first time; run it again
 # after changing the hostname.
@@ -33,6 +34,13 @@ toolbox run --container "$name" true
 podman exec --user root "$name" sh -c '
     ln -sfn /run/host/usr/share/toolbox-terminal/prompt.sh /etc/profile.d/zz-toolbox-terminal.sh
     printf "%s\n" "$1" > /etc/toolbox-terminal-host' sh "$(hostname 2> /dev/null || uname -n)"
+
+# The terminal works without podman, such as when offline: only warn
+systemctl --user enable --now podman.socket ||
+    echo "toolbox-terminal-setup: could not enable podman.socket; podman will not work in $name" >&2
+podman exec --user root "$name" sh -c '
+    command -v podman-remote > /dev/null || dnf -y install podman-remote' ||
+    echo "toolbox-terminal-setup: could not install podman-remote; podman will not work in $name" >&2
 
 id=$(podman container inspect --format '{{.Id}}' "$name")
 mkdir -p "$state"

@@ -3,12 +3,12 @@
 # - An interactive bash of a user on a terminal is replaced by
 #   "toolbox enter", after toolbox-terminal-setup for a container it has not
 #   set up (created if missing, the prompt linked into it, the host's name
-#   recorded), and stays on the host for root, NO_TOOLBOX=1, no terminal or
+#   recorded, podman.socket enabled, podman-remote installed), and stays on the host for root, NO_TOOLBOX=1, no terminal or
 #   a container that cannot start.
 # - In Ptyxis it stays on the host and nothing is set up.
 # - In the container, prompt.sh gives the prompt bash-color-prompt gives on
-#   the host, with the host's name, and podman runs the host's.
-# toolbox and podman are stubbed: the test runs as root in a
+#   the host, with the host's name, and podman is a client of the host's.
+# toolbox, podman and systemctl are stubbed: the test runs as root in a
 # container, which stands in for the host, then for the toolbox container.
 set -euo pipefail
 
@@ -43,7 +43,14 @@ case "$1 $2" in
         [ -e "$STUB_DIR/exists" ] || exit 1
         [ "$2" = inspect ] && echo 0123abcd ;;
 esac
+# Installing podman-remote in the container
+[[ "$*" == *podman-remote* ]] && exit "${STUB_PODMAN_RC:-0}"
 exit 0
+EOF
+cat > "$stub/systemctl" <<'EOF'
+#!/bin/bash
+echo "systemctl $*" >> "$STUB_LOG"
+exit "${STUB_PODMAN_RC:-0}"
 EOF
 printf '#!/bin/sh\necho myhost.example\n' > "$stub/hostname"
 chmod 755 "$stub"/*
@@ -78,6 +85,8 @@ grep -q ON-HOST <<< "$out" && fail "the host shell ran on: $out"
 logged -x 'toolbox create -y --image registry.fedoraproject.org/fedora-toolbox:latest --container fedora-toolbox' || fail "the container was not created"
 logged 'zz-toolbox-terminal.sh' || fail "the prompt was not linked into the container"
 logged -x '.*/etc/toolbox-terminal-host sh myhost.example' || fail "the host's name was not recorded"
+logged -x 'systemctl --user enable --now podman.socket' || fail "podman.socket was not enabled"
+logged 'dnf -y install podman-remote' || fail "podman-remote was not installed"
 logged -x 'toolbox enter fedora-toolbox' || fail "toolbox enter was not run: $(cat "$log")"
 
 echo "== Once set up, it is entered directly"
@@ -104,6 +113,13 @@ echo "== A removed container is created again outside Ptyxis"
 out=$(shell tester)
 grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered: $out"
 logged -x 'toolbox create -y --image registry.fedoraproject.org/fedora-toolbox:latest --container fedora-toolbox' || fail "the container was not created again"
+
+echo "== Entered even if podman could not be set up"
+rm -r /home/tester/.local/state/toolbox-terminal
+out=$(shell tester STUB_PODMAN_RC=1)
+grep -q IN-CONTAINER <<< "$out" || fail "the container was not entered: $out"
+grep -q 'could not enable podman.socket' <<< "$out" || fail "no warning about podman.socket: $out"
+grep -q 'could not install podman-remote' <<< "$out" || fail "no warning about podman-remote: $out"
 
 for case in "root" "tester NO_TOOLBOX=1" "tester STUB_RUN_RC=1"; do
     echo "== Stays on the host: $case"
@@ -139,18 +155,29 @@ grep -q 'tester@myhost' <<< "$got" || fail "the prompt does not show the host's 
 got=$(prompt container=oci VTE_VERSION=8000)
 grep -q $'\e\]133;A' <<< "$got" || fail "the prompt lost the VTE marks: $(cat -v <<< "$got")"
 
-echo "== podman in the container is the host's"
-printf '#!/bin/sh\nprintf "<%%s>" "$@"\nexit 7\n' > "$stub/flatpak-spawn"
-chmod 755 "$stub/flatpak-spawn"
+echo "== podman in the container is a client of the host's"
+rc=0
+got=$(runuser -u tester -- env -i PATH=/usr/bin /usr/share/toolbox-terminal/bin/podman ps 2>&1) || rc=$?
+[ "$rc" -eq 127 ] || fail "without podman-remote, podman exited with $rc"
+grep -q toolbox-terminal-setup <<< "$got" || fail "without podman-remote, podman does not say what to do: $got"
+printf '#!/bin/sh\nprintf "<%%s>" "$CONTAINER_HOST" "$@"\nexit 7\n' > "$stub/podman-remote"
+chmod 755 "$stub/podman-remote"
+sock=unix:///run/user/$(id -u tester)/podman/podman.sock
 # With and without a prompt, and once only in the PATH of a nested shell
 for opts in "-l -i" "-l"; do
     rc=0
     # shellcheck disable=SC2086
     got=$(runuser -u tester -- env -i HOME=/home/tester PATH="$stub:/usr/bin" TERM=xterm container=oci \
         bash $opts -c 'podman run "a  b"' 2> /dev/null) || rc=$?
-    [ "$got" = "<--host><podman><run><a  b>" ] || fail "bash $opts: podman is not the host's: $got"
+    [ "$got" = "<$sock><run><a  b>" ] || fail "bash $opts: podman is not a client of the host's: $got"
     [ "$rc" -eq 7 ] || fail "bash $opts: podman's exit status was lost: $rc"
 done
+got=$(runuser -u tester -- env -i HOME=/home/tester PATH=/usr/bin TERM=xterm container=oci \
+    bash -l -c 'printenv CONTAINER_HOST' 2> /dev/null) || true
+[ "$got" = "$sock" ] || fail "CONTAINER_HOST is not the host's socket: $got"
+got=$(runuser -u tester -- env -i PATH="$stub:/usr/bin" CONTAINER_HOST=ssh://other \
+    /usr/share/toolbox-terminal/bin/podman ps) || true
+[ "$got" = "<ssh://other><ps>" ] || fail "the user's CONTAINER_HOST was lost: $got"
 n=$(runuser -u tester -- env -i HOME=/home/tester PATH=/usr/bin TERM=xterm container=oci \
     bash -l -c 'bash -l -c "echo \$PATH"' | tr : '\n' | grep -c toolbox-terminal/bin)
 [ "$n" -eq 1 ] || fail "podman's directory is in PATH $n times"

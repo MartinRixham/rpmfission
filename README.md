@@ -189,10 +189,13 @@ the host, as does a terminal whose container cannot start. In the container,
 `toolbox-terminal-setup <container>`; run it again after changing the
 hostname, which the container cannot see.
 
-`podman` in the container runs the host's, as the container's own cannot start
-containers and breaks the host's. So `podman-compose` works there, installed in
-the container with `sudo dnf install podman-compose`. The host's podman does
-not see the container's environment variables.
+`podman` in the container is a client of the host's, as the container's own
+cannot start containers and breaks the host's. `toolbox-terminal-setup` enables
+the user's `podman.socket` on the host and installs `podman-remote` in the
+container; run it again for a container set up before version 1-7.
+`podman-compose` works there too, installed in the container with
+`sudo dnf install podman-compose`. Paths in `-v` are the host's. Commands
+`podman-remote` lacks, such as `podman unshare`, need `host-shell`.
 
 ### DisplayPort over USB-C on Apple Silicon
 

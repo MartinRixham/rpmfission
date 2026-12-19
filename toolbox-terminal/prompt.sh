@@ -3,15 +3,18 @@
 # toolbox-terminal-setup, from the host's /usr/share/toolbox-terminal
 # through /run/host. Sets the prompt the host shows: the host's name and
 # colours, without the container's ⬢. Read after toolbox.sh, bash-color-prompt.sh
-# and vte.sh, which set the prompt first. Also makes podman the host's.
+# and vte.sh, which set the prompt first. Also makes podman a client
+# of the host's.
 
 [ -f /run/.toolboxenv ] || [ -f /run/.toolbxenv ] || return 0
 
-# The podman there runs the host's: see the comment in it
+# The podman there is a client of the host's: see the comment in it
 case ":$PATH:" in
     *:/run/host/usr/share/toolbox-terminal/bin:*) ;;
     *) PATH=/run/host/usr/share/toolbox-terminal/bin:$PATH ;;
 esac
+# For the container's own podman, if run by its path, and for podman's libraries
+export CONTAINER_HOST="${CONTAINER_HOST:-unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock}"
 
 [ -n "${BASH_VERSION:-}" ] || return 0
 case $- in *i*) ;; *) return 0 ;; esac

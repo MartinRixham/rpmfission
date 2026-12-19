@@ -3,7 +3,7 @@
 
 Name:           toolbox-terminal
 Version:        1
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Open terminals inside a toolbox container
 
 License:        MIT
@@ -33,8 +33,10 @@ without a terminal or with NO_TOOLBOX=1 set stay on the host, as does a
 terminal whose container cannot start. In the container, host-shell opens a
 shell on the host. toolbox-terminal-setup sets up another container.
 
-podman in the container runs the host's, so that podman-compose, installed in
-the container, works there.
+podman in the container is a client of the host's, through the user's
+podman.socket, so that podman-compose, installed in the container, works
+there. toolbox-terminal-setup enables the socket and installs podman-remote in
+the container.
 
 %prep
 
@@ -58,6 +60,11 @@ sh -n %{buildroot}%{_datadir}/toolbox-terminal/bin/podman
 %{_datadir}/toolbox-terminal/
 
 %changelog
+* Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 1-7
+- Reach the host's podman through its socket, with podman-remote, so that it
+  sees the container's environment; run toolbox-terminal-setup again for
+  containers already set up
+
 * Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 1-6
 - Create the container, now fedora-toolbox, from the latest stable Fedora
   instead of toolbox's default image
