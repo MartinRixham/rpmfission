@@ -8,8 +8,8 @@
 # in the spec's source directory.
 set -euo pipefail
 
-ASAHI_SRPM=https://download.copr.fedorainfracloud.org/results/@asahi/kernel/fedora-44-aarch64/Packages/k/kernel-7.3.4-401.asahi.fc44.src.rpm
-ASAHI_SRPM_SHA512=318fd65aff92ed00e8bfd5a8baec9489b8fb124ba5c7c8edacc90a17954b64b926fca8b6f5220652dc5bc27bf10493cf75d0e2bce3fcca01ed66f37586f9d37c
+ASAHI_SRPM=https://download.copr.fedorainfracloud.org/results/@asahi/kernel/fedora-44-aarch64/Packages/k/kernel-7.3.9-400.asahi.fc44.src.rpm
+ASAHI_SRPM_SHA512=74995c09a2b26bbed952330adfc9d548d720e7abd9ea9cba0410b250e8119a0471db4abd2ac113f7e967220dabbd0a50b94d6239080285e2475694ea62d145a1
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

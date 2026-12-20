@@ -1,7 +1,7 @@
-From f95bdf681051167457668d3926415a7afc3528b4 Mon Sep 17 00:00:00 2001
+From 1aef7d5e371fd56a9581ea22010cf7dc299f51cf Mon Sep 17 00:00:00 2001
 From: Janne Grunau <j@jannau.net>
 Date: Thu, 25 Dec 2025 18:49:55 +0100
-Subject: [PATCH 09/11] HACK: arm64: dts: apple: t8112: Mark ps_atc1_common as
+Subject: [PATCH 09/12] HACK: arm64: dts: apple: t8112: Mark ps_atc1_common as
  always on
 
 Works around missing suspend/resume handling in ATC phy for DP-altmode.
@@ -12,7 +12,7 @@ Signed-off-by: Janne Grunau <j@jannau.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t8112-jxxx.dtsi b/arch/arm64/boot/dts/apple/t8112-jxxx.dtsi
-index f2c5c75..3530204 100644
+index f2c5c75ac929f7..353020414aab72 100644
 --- a/arch/arm64/boot/dts/apple/t8112-jxxx.dtsi
 +++ b/arch/arm64/boot/dts/apple/t8112-jxxx.dtsi
 @@ -192,6 +192,10 @@
@@ -26,6 +26,4 @@ index f2c5c75..3530204 100644
  #endif
  
  /* USB controllers */
--- 
-2.56.1
 

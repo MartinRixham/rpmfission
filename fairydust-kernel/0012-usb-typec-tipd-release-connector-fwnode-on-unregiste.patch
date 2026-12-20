@@ -1,0 +1,36 @@
+From aa80b0df8c5a2bd11e5810052282b803d5e43870 Mon Sep 17 00:00:00 2001
+From: VirxEC <virx@virxcase.dev>
+Date: Sat, 10 Oct 2026 16:04:09 -0400
+Subject: [PATCH 12/12] usb: typec: tipd: release connector fwnode on
+ unregister
+
+cd321x_register_port() takes a reference on the "displayport" fwnode
+via fwnode_find_reference() but cd321x_unregister_port() never drops it.
+Each bind/unbind cycle leaks one fwnode_handle and pins the device tree
+node.
+
+Drop the reference on unregister. fwnode_handle_put(NULL) is a no-op,
+so ports without a "displayport" property are unaffected.
+
+Found by code inspection. No functional change on the happy path.
+
+Signed-off-by: VirxEC <virx@virxcase.dev>
+Tested-by: Dennis Gega <dennis.gega@uconn.edu>
+Signed-off-by: Mustafa Maras <mustafamaras2005@gmail.com>
+---
+ drivers/usb/typec/tipd/core.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/drivers/usb/typec/tipd/core.c b/drivers/usb/typec/tipd/core.c
+index a013a354cbe44f..11af4587bc29a4 100644
+--- a/drivers/usb/typec/tipd/core.c
++++ b/drivers/usb/typec/tipd/core.c
+@@ -1323,6 +1323,8 @@ cd321x_unregister_port(struct tps6598x *tps)
+ 	cd321x->port_altmode_dp = NULL;
+ 	typec_unregister_altmode(cd321x->port_altmode_tbt);
+ 	cd321x->port_altmode_tbt = NULL;
++	fwnode_handle_put(cd321x->connector_fwnode);
++	cd321x->connector_fwnode = NULL;
+ 	typec_unregister_port(tps->port);
+ }
+ 

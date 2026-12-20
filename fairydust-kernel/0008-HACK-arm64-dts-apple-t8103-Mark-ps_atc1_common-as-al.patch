@@ -1,7 +1,7 @@
-From 433ee6336f3f49dd43dd577e7a54bd51562ce16f Mon Sep 17 00:00:00 2001
+From 0612fee6697198ff83aa0c56f74ccd4880325d48 Mon Sep 17 00:00:00 2001
 From: Janne Grunau <j@jannau.net>
 Date: Thu, 25 Dec 2025 18:49:55 +0100
-Subject: [PATCH 08/11] HACK: arm64: dts: apple: t8103: Mark ps_atc1_common as
+Subject: [PATCH 08/12] HACK: arm64: dts: apple: t8103: Mark ps_atc1_common as
  always on
 
 Works around missing suspend/resume handling in ATC phy for DP-altmode.
@@ -12,7 +12,7 @@ Signed-off-by: Janne Grunau <j@jannau.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t8103-jxxx.dtsi b/arch/arm64/boot/dts/apple/t8103-jxxx.dtsi
-index bbc0e96..ecff3b7 100644
+index bbc0e969e23b8c..ecff3b72d296b0 100644
 --- a/arch/arm64/boot/dts/apple/t8103-jxxx.dtsi
 +++ b/arch/arm64/boot/dts/apple/t8103-jxxx.dtsi
 @@ -192,6 +192,10 @@
@@ -26,6 +26,4 @@ index bbc0e96..ecff3b7 100644
  #endif
  
  /* USB controllers */
--- 
-2.56.1
 

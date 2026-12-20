@@ -1,9 +1,8 @@
 # Fedora Asahi Remix's kernel (the @asahi/kernel COPR), with DisplayPort alt
-# mode on USB-C from Asahi's fairydust branch: the 11 patches 00NN-*.patch,
-# "git format-patch asahi-7.3.4-1..889c6aaba3c7" of
-# https://github.com/AsahiLinux/linux (fairydust~1 on 2026-11-16: the tip,
-# 59b64a2cbf15, is the fb-helper amend that asahi-7.3.4-2 and Asahi's
-# kernel already have). On the MacBook Air 13"
+# mode on USB-C from Asahi's fairydust branch: the 12 patches 00NN-*.patch,
+# "git format-patch asahi-7.3.8-1..aa80b0df8c5a" of
+# https://github.com/AsahiLinux/linux (the tip of fairydust on 2026-12-20,
+# which is not yet rebased on 7.3.9). On the MacBook Air 13"
 # and 15" (M2) and MacBook Pro 13" (M2) they wire the external display
 # coprocessor to the front-left USB-C port, report hotplug from the USB-C
 # controller (tipd) to DRM, and keep the port's power domain on for suspend.
@@ -37,7 +36,7 @@
 # daily update check opens an issue:
 # rpmfission-follows-asahi: kernel-16k-core release
 #
-# Source: https://download.copr.fedorainfracloud.org/results/@asahi/kernel/fedora-44-aarch64/Packages/k/kernel-7.3.4-401.asahi.fc44.src.rpm
+# Source: https://download.copr.fedorainfracloud.org/results/@asahi/kernel/fedora-44-aarch64/Packages/k/kernel-7.3.9-400.asahi.fc44.src.rpm
 # (all of Asahi's sources come from it; see sources.sh)
 
 # All Global changes to build and install go here.
@@ -215,19 +214,19 @@ Summary: Fedora Asahi Remix's kernel with DisplayPort over USB-C
 %global released_kernel 1
 # rpmfission: our build of Asahi's release; also tells the fairydust
 # kernels apart from Asahi's in "uname -r" (see fairydust_select below)
-%define buildid .fairydust.1
-%define specrpmversion 7.3.4
-%define specversion 7.3.4
+%define buildid .fairydust
+%define specrpmversion 7.3.9
+%define specversion 7.3.9
 %define patchversion 7.3
-%define pkgrelease 401.asahi
+%define pkgrelease 400.asahi
 %define kversion 7
-%define tarfile_release 7.3.4
+%define tarfile_release 7.3.9
 # This is needed to do merge window version magic
 %define patchlevel 3
 # This allows pkg_release to have configurable %%{?dist} tag
-%define specrelease 401.asahi%{?buildid}%{?dist}
+%define specrelease 400.asahi%{?buildid}%{?dist}
 # This defines the kabi tarball version
-%define kabiversion 7.3.4
+%define kabiversion 7.3.9
 
 # If this variable is set to 1, a bpf selftests build failure will cause a
 # fatal kernel package build error
@@ -1266,6 +1265,7 @@ Patch2008: 0008-HACK-arm64-dts-apple-t8103-Mark-ps_atc1_common-as-al.patch
 Patch2009: 0009-HACK-arm64-dts-apple-t8112-Mark-ps_atc1_common-as-al.patch
 Patch2010: 0010-HACK-arm64-dts-apple-t60xx-j-34-1-46-Mark-ps_atc1_co.patch
 Patch2011: 0011-HACK-arm64-dts-apple-t60xx-j-34-75-Mark-ps_atc1_comm.patch
+Patch2012: 0012-usb-typec-tipd-release-connector-fwnode-on-unregiste.patch
 
 # empty final patch to facilitate testing of kernel patches
 Patch999999: linux-kernel-test.patch
@@ -2217,6 +2217,7 @@ ApplyOptionalPatch 0008-HACK-arm64-dts-apple-t8103-Mark-ps_atc1_common-as-al.pat
 ApplyOptionalPatch 0009-HACK-arm64-dts-apple-t8112-Mark-ps_atc1_common-as-al.patch
 ApplyOptionalPatch 0010-HACK-arm64-dts-apple-t60xx-j-34-1-46-Mark-ps_atc1_co.patch
 ApplyOptionalPatch 0011-HACK-arm64-dts-apple-t60xx-j-34-75-Mark-ps_atc1_comm.patch
+ApplyOptionalPatch 0012-usb-typec-tipd-release-connector-fwnode-on-unregiste.patch
 %endif
 
 ApplyOptionalPatch linux-kernel-test.patch
@@ -5019,21 +5020,12 @@ exit 0
 #
 #
 %changelog
-* Sun Nov 22 2026 Martin Rixham <martin.rixham@gmail.com> [7.3.4-401.asahi.fairydust.1]
-- rpmfission: ship only the Apple silicon device trees, so each kernel takes
-  ~70MB of /boot instead of ~180MB
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> [7.3.9-400.asahi.fairydust]
+- rpmfission: update to Asahi's 7.3.9-400.asahi, with the fairydust branch at
+  aa80b0df8c5a, which adds a fix for a leaked reference in tipd
 
-* Fri Nov 20 2026 Martin Rixham <martin.rixham@gmail.com> [7.3.4-401.asahi.fairydust]
-- rpmfission: DisplayPort alt mode on USB-C from Asahi's fairydust branch
-  (asahi-7.3.4-1..889c6aaba3c7); 16K kernel only
-- rpmfission: packaged as fairydust-kernel, beside Asahi's kernel-16k;
-  installing fairydust-kernel makes it the default kernel, removing it
-  makes Asahi's the default again
-
-* Mon Nov 16 2026 Neal Gompa <neal@gompa.dev> [7.3.4-401.asahi]
-- amend! drm: fb-helper: Add preferred_format to allow more formats (Janne Grunau)
-
-* Mon Nov 16 2026 Neal Gompa <neal@gompa.dev> [7.3.4-400.asahi]
+* Fri Dec 18 2026 Neal Gompa <neal@gompa.dev> [7.3.9-400.asahi]
+- redhat/configs: aarch64: Enable Apple trackpad haptics actuator driver (Neal Gompa)
 - redhat/configs: aarch64: Enable Apple MSR driver (Neal Gompa)
 - redhat/configs: aarch64: Enable Apple USB4 drivers (Neal Gompa)
 - redhat/configs: Disable DRM Panic frontend URL (Neal Gompa)
@@ -5062,26 +5054,23 @@ exit 0
 - redhat/configs: aarch64: Enable ARM64_MEMORY_MODEL_CONTROL (Neal Gompa)
 - redhat/configs: s390x: Drop CONFIG_BACKLIGHT_CLASS_DEVICE=m for Fedora (Neal Gompa)
 - redhat/configs: aarch64: asahi: Turn on downstream Apple Silicon configs (Neal Gompa)
-- fixup! WIP: drm: apple: Add 14.7 FW ABI (Janne Grunau)
-- fixup! soc: apple: Add SEP driver (Janne Grunau)
+- fixup! rust: helpers: Add dma_mapping_error() helper (Janne Grunau)
 - mfd: macsmc: Add second gpio subdevice for 'gp00' keys (Janne Grunau)
 - gpio: gpio-macsmc: Support 'gp00' GPIO keys (Janne Grunau)
 - dt-bindings: gpio: apple,smc: Add compatible for 'gp00' keys (Janne Grunau)
 - driver-core: Add error message to device_links_missing_supplier WARN() (Janne Grunau)
 - Fail the build on RUST=y and RUST_IS_AVAILABLE=n (Sasha Finkelstein)
 - Bluetooth: Add Broadcom channel priority commands (Sasha Finkelstein)
-- ASoC: apple: mca: Fix clock selection for clock consumer FEs (Janne Grunau)
+- net: atlantic: AQC113: Fix hw_atl2_hw_packet_filter_set for L2 filter base index > 0 (Janne Grunau)
 - net: atlantic: AQC113: Limit multicast filters to available slots (Janne Grunau)
-- net: atlantic: AQC113: Fix hw_patl2_hw_acket_filter_set for l2 filter base index > 0 (Janne Grunau)
-- ASoC: tas2770: Configure transmit clock edge when setting DAI format (James Calligeros)
-- wifi: brcmfmac: map msgbuf RX packet IDs bidirectional (Jason Perlow)
-- wifi: brcmfmac: cfg80211: Report port_authorized for 4-way HS offload (Janne Grunau)
+- net: atlantic: AQC113: Clamp L2 filter count to [1, 38] (Janne Grunau)
 - mm: pull writability check to follow_pfnmap_start() (Paolo Bonzini)
 - kvm: apply VM_READ/VM_WRITE checks to all VMA types (Paolo Bonzini)
 - drm/ttm, drm/vmwgfx: directly create writable PTEs when mkwrite is in use (Paolo Bonzini)
 - drm/shmem_helper: use vmf_insert_pfn_mkwrite() (Paolo Bonzini)
 - mm: export vmf_insert_pfn_prot_mkwrite(), change variants to inline (Paolo Bonzini)
 - bus: simple-pm-bus: Add "apple,*-pmgr" compatibles (Janne Grunau)
+- fixup! thunderbolt: Add Apple Silicon support (Janne Grunau)
 - thunderbolt: Add Apple Silicon support (Sven Peter)
 - thunderbolt: Export symbols required by the Apple Silicon driver (Sven Peter)
 - thunderbolt: Add QUIRK_NO_USB3_BW_ALLOC (Sven Peter)
@@ -5099,6 +5088,7 @@ exit 0
 - thunderbolt: Add quirk to reset host interface on DMA path teardown for AMD USB4 routers (Basavaraj Natikar)
 - reset: Add Apple SoC CIO reset driver (Sven Peter)
 - dt-bindings: reset: Add Apple SoC CIO reset (Sven Peter)
+- fixup! usb: typec: tipd: Add sn201202x support (Janne Grunau)
 - dt-bindings: spmi: apple,spmi: Add t8132-spmi compatible (Yureka Lilian)
 - usb: typec: tipd: assign partner identity to persistent memory (Michael Reeves)
 - fixup! usb: typec: tipd: Add sn201202x support (Janne Grunau)
@@ -5115,6 +5105,7 @@ exit 0
 - usb: typec: tipd: Hook up Thunderbolt switch for CD321x (Sven Peter)
 - usb: typec: Add thunderbolt switch (Sven Peter)
 - usb: typec: tbt: Correct swapped TBT adapter type values (Sven Peter)
+- fixup! soc: apple: Add SEP driver (Janne Grunau)
 - fixup! ASoC: apple: Add aop_audio driver (Janne Grunau)
 - ASoC: apple: aop: Add M3 generation built-in mics (Sasha Finkelstein)
 - soc: apple: Add support for the PMP co-processor (Sasha Finkelstein)
@@ -5141,6 +5132,15 @@ exit 0
 - rust: device: HACK? make parent() public (Janne Grunau)
 - rust: device: WIP(?): Make as_raw() public for AOP series (Sasha Finkelstein)
 - rust: property: HACK? make as_raw() public (Sasha Finkelstein)
+- fixup! media: apple: msr: add interchange support (Sofus Forstreuter)
+- media: apple: msr: add piodma (Sofus Forstreuter)
+- media: apple: msr: drop logging registers (Sofus Forstreuter)
+- media: apple: msr: add background fill support (Sofus Forstreuter)
+- media: apple: msr: fix chroma sitting (Sofus Forstreuter)
+- media: apple: msr: add crop support (Sofus Forstreuter)
+- media: apple: msr: dont disable multicore (Sofus Forstreuter)
+- media: apple: msr: use VIDEOBUF2_DMA_SG (Sofus Forstreuter)
+- media: apple: msr: add interchange support (Sofus Forstreuter)
 - fixup! media: apple: add msr driver (Janne Grunau)
 - media: apple: add msr driver (Sofus Forstreuter)
 - media: apple: isp: add t8122 support (Janne Grunau)
@@ -5242,6 +5242,16 @@ exit 0
 - arm64: Introduce scaffolding to add ACTLR_EL1 to thread state (Hector Martin)
 - arm64: Implement PR_{GET,SET}_MEM_MODEL for always-TSO CPUs (Hector Martin)
 - prctl: Introduce PR_{SET,GET}_MEM_MODEL (Hector Martin)
+- rust: drm: enable standard fdinfo for Rust drivers (Peder Bergan)
+- rust: drm: gem: shmem: Do not free SG table of imported objects (Janne Grunau)
+- rust: drm: gem: add an is_imported() accessor (Sami Tolvanen)
+- fixup! rust: drm: gem: shmem: Implement prime_import_sg_table callback (Janne Grunau)
+- rust: drm: gem: shmem: Implement prime_import_sg_table callback (Janne Grunau)
+- drm/gem/shmem: Initialize private objects via drm_gem_shmem_init() too (Janne Grunau)
+- rust: drm: gem: shmem: Do not use drm_gem_shmem_dumb_create() (Janne Grunau)
+- Revert "rust: drm: gem: shmem: implement gem_create_object for prime imports" (Janne Grunau)
+- Revert "rust: drm: gem: add an is_imported() accessor" (Janne Grunau)
+- Revert "rust: drm: gem: shmem: Do not free SG table of imported objects" (Janne Grunau)
 - drm/asahi: Fix last_compute/last_render mixup (Janne Grunau)
 - fixup! rust: drm: gpuvm: GpuVa flags and REPEAT logic (Janne Grunau)
 - rust: drm: gem: shmem: Do not free SG table of imported objects (Janne Grunau)
@@ -5304,12 +5314,23 @@ exit 0
 - rust: drm: file: Add as_raw() (Janne Grunau)
 - rust: drm: driver: Add feature flags used by asahi (Janne Grunau)
 - rust: lock: guard: Remove T: Unpin bound to DerefMut" (Janne Grunau)
+- fixup! drm/apple: Do not submit swaps without a valid display mode (Janne Grunau)
+- drm/apple: Do not submit swaps without a valid display mode (David Heidelberg)
+- drm/apple: Fix needs_modeset check in dcp_crtc_atomic_check (Janne Grunau)
+- drm/apple: Destroy piodma device after more probe errors (Janne Grunau)
+- drm/apple: Limit HDMI audio to 64 PCM periods (AlohaHenry)
+- drm/apple: Call drm_edid_connector_update() after resetting the EDID (Janne Grunau)
+- drm: apple: Drop the monitor EDID on disconnect (Niklas Reimer)
+- drm: apple: Accept notify-style EPIC replies on DCP 14.7 (Ramzi Abdiche)
+- drm: apple: Clear mode data before parsing (Ramzi Abdiche)
+- drm: apple: Fix DCP 14.7 EDID response layout (Ramzi Abdiche)
+- drm: apple: Return an error when DP AV service startup times out (Ramzi Abdiche)
+- fixup! drm: apple: Add dcpav-service-ep (Janne Grunau)
 - fixup! WIP: drm: apple: Add 14.7 FW ABI (Janne Grunau)
 - fixup! WIP: drm: apple: Add 14.7 FW ABI (Janne Grunau)
 - drm: apple: Fix swap_{completed,enabled} after DCP 13.x got 4 layers (Janne Grunau)
 - drm: apple: t8122/t603x: Avoid broken XRGB formats (Michael Reeves)
 - drm/apple: Fix inter-surface alpha blending (James Calligeros)
-- fixup! drm/apple: Change piodma device creation (Janne Grunau)
 - drm/apple: Change piodma device creation (Janne Grunau)
 - drm/apple: Do not destroy uninitialized on dcp_comp_bind failure (Janne Grunau)
 - drm/apple: Fail dcp_start() if the dcp device is not fully initialized (Janne Grunau)
@@ -5531,7 +5552,6 @@ exit 0
 - drm/apple: purge unused dcp_update_notify_clients_dcp (Janne Grunau)
 - drm/apple: Add DCP display driver (Janne Grunau)
 - rust: helpers: Add dma_mapping_error() helper (Sasha Finkelstein)
-- rust: workqueue: replace deprecated system_wq with system_{percpu,dfl}_wq (Danilo Krummrich)
 - rust: Add Ownable/Owned types (Asahi Lina)
 - rust: of: Discourage us of "of" properties (Janne Grunau)
 - rust: of: Add reserved_mem_region_to_resource_byname() (Janne Grunau)
@@ -5581,6 +5601,13 @@ exit 0
 - power: supply: macsmc_power: Add a debug mode to print power usage (Hector Martin)
 - power: reset: macsmc-reboot: Prevent probing without of_node (Janne Grunau)
 - input: macsmc-input: New driver to handle the Apple Mac SMC buttons/lid (Hector Martin)
+- HID: apple-actuator: Support SPI based haptic trackpads (Janne Grunau)
+- HID: transport: spi: Support the trackpads actuator HID device (Janne Grunau)
+- HID: transport: spi: Remove bogus HID_REQ_SET_REPORT check (Janne Grunau)
+- HID: magicmouse: add support for controlling MTP touchpad haptics (Yicong Hui)
+- HID: magicmouse: mark MTP trackpads as pressurepads (Yicong Hui)
+- HID: apple-actuator: add driver for apple MTP haptic touchpad actuator (Yicong Hui)
+- HID: dockchannel-hid: forward correct report type on SET_REPORT (Yicong Hui)
 - HID: magicmouse: ignore hovering touchpad contacts and report palm contacts (Yicong Hui)
 - hid: dockchannel: Switch to ordered workqueue (Janne Grunau)
 - HID: dockchannel-hid: allow models without stm to proceed (Yureka Lilian)
@@ -5689,7 +5716,6 @@ exit 0
 - macaudio: Enable VSENSE switches (Hector Martin)
 - macaudio: Allow DT enabled speakers and gate them off in the driver (Hector Martin)
 - macaudio: Add a getter for the interlock (Hector Martin)
-- alsa: pcm: Remove the qos request only if active (Hector Martin)
 - macaudio: speaker volume safety interlocks (Hector Martin)
 - ASoC: ops: Export snd_soc_control_matches() (Hector Martin)
 - ASoC: macaudio: Sense improvements (Hector Martin)
@@ -5730,6 +5756,9 @@ exit 0
 - ASoC: ops: Move guts out of snd_soc_limit_volume (Martin Povišer)
 - nvme: apple: add t8132 (M4) ANS2 NVMe support (Yureka Lilian)
 - apple-nvme: defer cache flushes by a specified amount (Jens Axboe)
+- fixup! amend! arm64: configs: asahi: Add new configs for v7.1/v7.2 (Janne Grunau)
+- arm64: configs: asahi: Add HID_APPLE_ACTUATOR (Janne Grunau)
+- amend! drm: fb-helper: Add preferred_format to allow more formats (Janne Grunau)
 - drm: fb-helper: Add preferred_format to allow more formats (Michael Reeves)
 - arm64: configs: asahi: Add ethernet card drivers (Myria Sarvay)
 - arm64: configs: asahi: Add CONFIG_VIDEO_APPLE_MSR (Janne Grunau)
@@ -5786,7 +5815,9 @@ exit 0
 - soc: apple: pmgr: Add force-disable/force-reset (Asahi Lina)
 - dt-bindings: power: apple,pmgr-pwrstate: Add force-{disable,reset} (Asahi Lina)
 - soc: apple: rtkit: Add devm_apple_rtkit_free() (Janne Grunau)
-- Revert "dt-bindings: spmi: apple,spmi: Add t8122-spmi compatible" (Janne Grunau)
+- arm64: dts: apple: t8122: Mark display-subsystem as dma-coherent (Janne Grunau)
+- arm64: dts: apple: t6031: Mark display-subsystem as dma-coherent (Janne Grunau)
+- arm64: dts: apple: t6030: Mark display-subsystem as dma-coherent (Janne Grunau)
 - arm64: dts: apple: t6031: add msr nodes (Sofus Forstreuter)
 - arm64: dts: apple: t6030: add msr node (Sofus Forstreuter)
 - arm64: dts: apple: t602x: add msr nodes (Sofus Forstreuter)
@@ -5997,7 +6028,6 @@ exit 0
 - arm64: dts: apple: t6030: Add more hardware (Janne Grunau)
 - arm64: dts: apple: Add spmi stowe pmic (Janne Grunau)
 - arm64: dts: apple: Add SMC to M3 (t8122) device tree (Michael Reeves)
-- dt-bindings: spmi: apple,spmi: Add t8122-spmi compatible (Janne Grunau)
 - dt-bindings: mfd: apple,smc: Add t8122-smc compatible (Janne Grunau)
 - DROP_v7.4: arm64: dts: apple: t600x: Add legacy "apple,dcs-min-ps" property (Janne Grunau)
 - arm64: dts: apple: t602x: Add identity dma-ranges mapping (Hector Martin)
@@ -6078,9 +6108,69 @@ exit 0
 - dt-bindings: arm: apple: apple,pmgr: Add t8132 compatible (Yureka Lilian)
 - dt-bindings: interrupt-controller: apple,aic2: Add apple,t8132 compatible (Yureka Lilian)
 - dt-bindings: arm: cpus: Add Apple M4 CPU core compatibles (Yureka Lilian)
-- arm64: dts: apple: t6032: Fix cpus node indentation (Sven Peter)
-- arm64: dts: apple: t6030: Fix cpus node indentation (Sven Peter)
 - arm64: dts: apple: t602x: Fix cpus node indentation (Sven Peter)
+- Revert "usb: pci-quirks: always assert xHCI OS ownership" (Mario Limonciello)
+
+* Mon Dec 14 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.9-0]
+- hwmon: (dell-smm) Add Dell Pro Precision 7 16 PW716260 to fan control whitelist (Shady Abu-Hussein)
+- interconnect: qcom: sc8280xp: Keep CN1 and PCI0 alive in the wake set (Xilin Wu)
+- Linux v7.3.9
+
+* Sun Dec 06 2026 Justin M. Forbes <jforbes@fedoraproject.org> [7.3.8-0]
+- media: ivsc: csi: Add sensor node in bound callback (Arpith Alexander)
+- Remove F43 from release_targets for EOL (Justin M. Forbes)
+- Linux v7.3.8
+
+* Mon Nov 30 2026 Augusto Caringi <acaringi@redhat.com> [7.3.7-0]
+- redhat/configs: Enable CONFIG_ARM64_ERRATUM_2738461 (Augusto Caringi)
+- Linux v7.3.7
+
+* Mon Nov 23 2026 Augusto Caringi <acaringi@redhat.com> [7.3.6-0]
+- btrfs: fix the fsverity callback where unexpected range is verified (Qu Wenruo)
+- Fix up config for CONFIG_DRM_AMD_DC_DCE (Augusto Caringi)
+- media: ipu-bridge: Add upside-down sensor quirk for Dell XPS 16 DA16260 (Kate Hsuan)
+- Linux v7.3.6
+
+* Sun Nov 22 2026 Martin Rixham <martin.rixham@gmail.com> [7.3.4-401.asahi.fairydust.1]
+- rpmfission: ship only the Apple silicon device trees, so each kernel takes
+  ~70MB of /boot instead of ~180MB
+
+* Fri Nov 20 2026 Martin Rixham <martin.rixham@gmail.com> [7.3.4-401.asahi.fairydust]
+- rpmfission: DisplayPort alt mode on USB-C from Asahi's fairydust branch
+  (asahi-7.3.4-1..889c6aaba3c7); 16K kernel only
+- rpmfission: packaged as fairydust-kernel, beside Asahi's kernel-16k;
+  installing fairydust-kernel makes it the default kernel, removing it
+  makes Asahi's the default again
+
+* Tue Nov 17 2026 Augusto Caringi <acaringi@redhat.com> [7.3.5-0]
+- drm/i915/dp: Fix source PHY updates for UHBR links with LTTPRs (Frederik Schwan)
+- Revert "phy: qcom: qmp-pcie: Skip PHY reset if already up" (Michael Burch)
+- firmware: raspberrypi: Add bcm2712 revD compatible check (Peter Robinson)
+- media: ipu-bridge: Add DMI quirk for Dell 14 Premium DA14250 (Keith Harvey)
+- media: ipu-bridge: Add upside-down sensor quirks for the Surface Pro 9 (Fernando Rimoli)
+- media: ipu-bridge: Add upside-down sensor DMI quirk for Samsung Galaxy Book3 Pro (Felipe Calliari)
+- media: ipu-bridge: Keep the clock-noncontinuous property name out of rodata (Fernando Rimoli)
+- media: ipu-bridge: add sensor configuration for OV8858 (INT3477) (Thierry Chatard)
+- media: ipu-bridge: Add the ST VD55G1 (TBE20A1) (Ruslan Koreev)
+- media: ipu-bridge: Add OV13858 sensor config (Sergey Lebedev)
+- media: ipu-bridge: Add upside-down quirk for Surface Pro 11 (Sergey Lebedev)
+- media: ipu-bridge: Add sensor rotation quirk for Dell XPS 14 (Dell 14 Premium) DA14250 (Kate Hsuan)
+- media: ipu-bridge: Add OV01A1B sensor config (Steve Kaznak)
+- media: ipu-bridge: Add upside-down sensor DMI quirk for Samsung Galaxy Book3 Ultra (Felipe Calliari)
+- media: ipu-bridge: Request non-continuous clock for ov5693 on IPU6 (Fernando Rimoli)
+- media: ipu-bridge: Match sensor configs per IPU and add config flags (Fernando Rimoli)
+- media: ipu-bridge: Assign endpoint property indices dynamically (Fernando Rimoli)
+- media: ipu-bridge: Add OVTI5693 to the list of supported sensors (Fernando Rimoli)
+- media: ipu-bridge: Add upside-down quirk for Dell Pro 14 Premium PA14260 (Pierre Pinon)
+- media: ipu-bridge: Add ipu_bridge_get_ipu6() (Sakari Ailus)
+- media: ipu-bridge: Add support additional link frequency (Serin Yeh)
+- media: ipu-bridge: Print more debug information on connected devices (Sakari Ailus)
+- media: cvs: Default selection to VIDEO_INTEL_IPU6 (Sakari Ailus)
+- media: cvs: Drop comments on sub-device operations (Sakari Ailus)
+- media: i2c: cvs: Add Lattice device quirk for VID:0x2ac1 PID:0x20d1 (Kate Hsuan)
+- media: cvs: Use ipu_bridge_get_ipu6() (Sakari Ailus)
+- crypto: testmgr - fix trailing whitespace from merge conflict resolution (Augusto Caringi)
+- Linux v7.3.5
 
 * Tue Nov 10 2026 Augusto Caringi <acaringi@redhat.com> [7.3.4-0]
 - Linux v7.3.4

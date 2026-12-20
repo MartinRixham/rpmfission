@@ -1,7 +1,7 @@
-From 4577cd86dd4282192fb3f275a770ec114a23a9d2 Mon Sep 17 00:00:00 2001
+From 3163e6a17cd6c14a6729c2b9898ea6226703c9f9 Mon Sep 17 00:00:00 2001
 From: Janne Grunau <j@jannau.net>
 Date: Thu, 25 Dec 2025 18:50:32 +0100
-Subject: [PATCH 10/11] HACK: arm64: dts: apple: t60xx: j[34]1[46]: Mark
+Subject: [PATCH 10/12] HACK: arm64: dts: apple: t60xx: j[34]1[46]: Mark
  ps_atc1_common as always on
 
 Works around missing suspend/resume handling in ATC phy for DP-altmode.
@@ -12,7 +12,7 @@ Signed-off-by: Janne Grunau <j@jannau.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t600x-j314-j316.dtsi b/arch/arm64/boot/dts/apple/t600x-j314-j316.dtsi
-index cb91fdf..9747d2c 100644
+index cb91fdf616d3bc..9747d2cd29b9ce 100644
 --- a/arch/arm64/boot/dts/apple/t600x-j314-j316.dtsi
 +++ b/arch/arm64/boot/dts/apple/t600x-j314-j316.dtsi
 @@ -309,6 +309,10 @@
@@ -26,6 +26,4 @@ index cb91fdf..9747d2c 100644
  #endif
  
  &i2c1 {
--- 
-2.56.1
 

@@ -1,7 +1,7 @@
-From b584b834fa3924405b9c49f4f610cef679bbaf37 Mon Sep 17 00:00:00 2001
+From 8b558ccc5a3fc0353a160042697eccf0ebdd54cf Mon Sep 17 00:00:00 2001
 From: Janne Grunau <j@jannau.net>
 Date: Mon, 22 Dec 2025 22:08:35 +0100
-Subject: [PATCH 02/11] usb: typec: tipd: HACK: Use drm oob hotplug event
+Subject: [PATCH 02/12] usb: typec: tipd: HACK: Use drm oob hotplug event
 
 This is not how dp-altmode support should be implemented but it works
 for new. Requires a "displayport" property in the connector node with a
@@ -14,7 +14,7 @@ Signed-off-by: Janne Grunau <j@jannau.net>
  2 files changed, 20 insertions(+)
 
 diff --git a/drivers/usb/typec/tipd/core.c b/drivers/usb/typec/tipd/core.c
-index 49b42ac..a013a35 100644
+index 49b42ac6554891..a013a354cbe44f 100644
 --- a/drivers/usb/typec/tipd/core.c
 +++ b/drivers/usb/typec/tipd/core.c
 @@ -6,6 +6,8 @@
@@ -78,7 +78,7 @@ index 49b42ac..a013a35 100644
  	cd321x->state.mode = TYPEC_STATE_SAFE;
  	cd321x->state.data = NULL;
 diff --git a/drivers/usb/typec/tipd/tps6598x.h b/drivers/usb/typec/tipd/tps6598x.h
-index 6d1b719..12a3795 100644
+index 6d1b7192d0437e..12a37953dff42c 100644
 --- a/drivers/usb/typec/tipd/tps6598x.h
 +++ b/drivers/usb/typec/tipd/tps6598x.h
 @@ -389,6 +389,8 @@ struct cd321x {
@@ -90,6 +90,4 @@ index 6d1b719..12a3795 100644
  };
  
  struct sn201202x {
--- 
-2.56.1
 

@@ -1,7 +1,7 @@
-From b4bcb06e922158e1882f27631e97da13889f5a70 Mon Sep 17 00:00:00 2001
+From 4ab9efad9527c26c4a7b3fc7e04790467230c929 Mon Sep 17 00:00:00 2001
 From: Janne Grunau <j@jannau.net>
 Date: Thu, 11 Sep 2025 00:01:39 +0200
-Subject: [PATCH 01/11] usb: typec: tipd: Track data_status changes for CD321x
+Subject: [PATCH 01/12] usb: typec: tipd: Track data_status changes for CD321x
 
 HDP status for DisplayPort alt-mode is signaled data_status. Track
 changes to have a debounced HPD to forward to the DRM KMS driver.
@@ -13,7 +13,7 @@ Signed-off-by: Janne Grunau <j@jannau.net>
  2 files changed, 3 insertions(+)
 
 diff --git a/drivers/usb/typec/tipd/core.c b/drivers/usb/typec/tipd/core.c
-index 9969f1c..49b42ac 100644
+index 9969f1ca64fc45..49b42ac6554891 100644
 --- a/drivers/usb/typec/tipd/core.c
 +++ b/drivers/usb/typec/tipd/core.c
 @@ -705,6 +705,7 @@ static void cd321x_update_work(struct work_struct *work)
@@ -33,7 +33,7 @@ index 9969f1c..49b42ac 100644
  	cd321x->update_status.status = cd321x->tps.status;
  	cd321x->update_status.pwr_status = cd321x->tps.pwr_status;
 diff --git a/drivers/usb/typec/tipd/tps6598x.h b/drivers/usb/typec/tipd/tps6598x.h
-index faaf161..6d1b719 100644
+index faaf161356d4ef..6d1b7192d0437e 100644
 --- a/drivers/usb/typec/tipd/tps6598x.h
 +++ b/drivers/usb/typec/tipd/tps6598x.h
 @@ -364,6 +364,7 @@ struct cd321x_status {
@@ -44,6 +44,4 @@ index faaf161..6d1b719 100644
  	struct usb_pd_identity partner_identity;
  	struct tps6598x_dp_sid_status_reg dp_sid_status;
  	struct tps6598x_intel_vid_status_reg intel_vid_status;
--- 
-2.56.1
 
