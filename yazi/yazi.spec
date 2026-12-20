@@ -5,7 +5,7 @@
 
 Name:           yazi
 Version:        26.9.1
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Terminal file manager based on async I/O
 
 # Yazi itself is MIT, and so are its bundled icons (LICENSE-ICONS). The rest
@@ -21,6 +21,8 @@ Source0:        https://github.com/sxyazi/yazi/archive/v%{version}/%{name}-%{ver
 Source1:        %{name}-%{version}-vendor.tar.xz
 # Launches yazi in foot, replacing upstream's Terminal=true entry
 Source2:        yazi.desktop
+# For GNOME Software and other software centres
+Source3:        io.github.sxyazi.yazi.metainfo.xml
 
 ExclusiveArch:  %{rust_arches}
 
@@ -29,11 +31,14 @@ BuildRequires:  gcc
 BuildRequires:  pkgconfig(oniguruma)
 # See %%prep: upstream targets Lua 5.5, built against the system 5.4 here
 BuildRequires:  pkgconfig(lua) >= 5.4
+BuildRequires:  appstream
 BuildRequires:  desktop-file-utils
+BuildRequires:  ImageMagick
 
 # Used by the desktop entry
 Requires:       foot
 Requires:       droid-sans-mono-nerd-fonts
+Requires:       hicolor-icon-theme
 # Yazi detects MIME types with file(1)
 Requires:       file
 # Previews, search and clipboard; each feature is skipped when its tool is
@@ -109,12 +114,18 @@ for bin in yazi ya; do
     install -Dpm 0644 $dir/$bin.fish %{buildroot}%{fish_completions_dir}/$bin.fish
     install -Dpm 0644 $dir/_$bin %{buildroot}%{zsh_completions_dir}/_$bin
 done
-# Not square, so not a hicolor size
-install -Dpm 0644 assets/logo.png %{buildroot}%{_datadir}/pixmaps/yazi.png
+# The logo is not quite square, so it is padded to a hicolor size, where
+# software centres look for it
+install -d %{buildroot}%{_datadir}/icons/hicolor/256x256/apps
+magick assets/logo.png -resize 256x256 -background none -gravity center \
+    -extent 256x256 %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/yazi.png
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications %{SOURCE2}
+install -Dpm 0644 %{SOURCE3} \
+    %{buildroot}%{_metainfodir}/io.github.sxyazi.yazi.metainfo.xml
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/yazi.desktop
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/io.github.sxyazi.yazi.metainfo.xml
 %{buildroot}%{_bindir}/yazi --version
 %{buildroot}%{_bindir}/ya --version
 
@@ -130,9 +141,14 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/yazi.desktop
 %{zsh_completions_dir}/_yazi
 %{zsh_completions_dir}/_ya
 %{_datadir}/applications/yazi.desktop
-%{_datadir}/pixmaps/yazi.png
+%{_datadir}/icons/hicolor/256x256/apps/yazi.png
+%{_metainfodir}/io.github.sxyazi.yazi.metainfo.xml
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 26.9.1-5
+- Add AppStream metadata, so that software centres show the application
+- Install the icon in the hicolor theme, at 256x256
+
 * Tue Nov 03 2026 Martin Rixham <martin.rixham@gmail.com> - 26.9.1-4
 - Link Fedora 45's Lua 5.5, as upstream does; Fedora 44 keeps Lua 5.4
 

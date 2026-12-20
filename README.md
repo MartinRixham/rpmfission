@@ -383,6 +383,10 @@ through `qemu-user-static`, but slowly.
   dnf at the release assets: GitHub Pages times out deploying the RPMs
   themselves. SRPMs and debuginfo packages are kept only as workflow
   artifacts, along with the mock logs.
+- The metadata includes an AppStream catalogue, from which GNOME Software
+  lists applications (see `.github/scripts/appstream.sh`). An application is
+  in it if its package ships a metainfo file in `/usr/share/metainfo` whose
+  `launchable` names its desktop file.
 
 - Only `main` publishes. Builds of other branches keep their RPMs as
   workflow artifacts.

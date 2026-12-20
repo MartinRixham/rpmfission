@@ -8,7 +8,7 @@
 
 Name:           vocalinux
 Version:        0.19.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Offline voice dictation for Linux
 
 # vocalinux is AGPL-3.0-only; the Silero VAD model it ships
@@ -16,6 +16,8 @@ Summary:        Offline voice dictation for Linux
 License:        AGPL-3.0-only AND MIT
 URL:            https://github.com/VocaHQ/vocalinux
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
+# For GNOME Software and other software centres
+Source1:        com.vocalinux.Vocalinux.metainfo.xml
 
 # Vocalinux looks for pywhispercpp's GPU backend next to the extension, and
 # so would take this one for CPU-only: look in the whisper package's
@@ -24,6 +26,7 @@ Patch0:         vocalinux-whisper-vulkan-detect.patch
 
 BuildArch:      noarch
 
+BuildRequires:  appstream
 BuildRequires:  desktop-file-utils
 BuildRequires:  python3-devel
 # Also generated from the Python metadata, but stated here so that the build
@@ -83,11 +86,14 @@ find src -name '*.py' -exec sed -i '1{/^#!/d}' {} +
 %pyproject_install
 %pyproject_save_files -l vocalinux
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications vocalinux.desktop
+install -Dpm 0644 %{SOURCE1} \
+    %{buildroot}%{_metainfodir}/com.vocalinux.Vocalinux.metainfo.xml
 install -Dpm 0644 resources/icons/scalable/vocalinux.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/vocalinux.svg
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/vocalinux.desktop
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.vocalinux.Vocalinux.metainfo.xml
 # The rest needs the runtime dependencies, a display and audio
 %pyproject_check_import -t
 
@@ -97,8 +103,12 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/vocalinux.desktop
 %{_bindir}/vocalinux-gui
 %{_datadir}/applications/vocalinux.desktop
 %{_datadir}/icons/hicolor/scalable/apps/vocalinux.svg
+%{_metainfodir}/com.vocalinux.Vocalinux.metainfo.xml
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.19.0-2
+- Add AppStream metadata, so that software centres show the application
+
 * Fri Dec 04 2026 Martin Rixham <martin.rixham@gmail.com> - 0.19.0-1
 - Update to 0.19.0
 

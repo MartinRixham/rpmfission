@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sxyazi.yazi</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Yazi</name>
+  <summary>Terminal file manager based on async I/O</summary>
+  <developer id="io.github.sxyazi">
+    <name>sxyazi</name>
+  </developer>
+  <description>
+    <p>
+      Yazi is a terminal file manager written in Rust, based on non-blocking
+      async I/O. It opens in a terminal window of its own.
+    </p>
+    <ul>
+      <li>Previews of images and other files</li>
+      <li>Tabs and bulk renaming</li>
+      <li>Plugins written in Lua, managed by the ya command</li>
+      <li>Integration with tools such as fd, ripgrep, fzf and zoxide</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">yazi.desktop</launchable>
+  <url type="homepage">https://yazi-rs.github.io</url>
+  <url type="bugtracker">https://github.com/sxyazi/yazi/issues</url>
+  <url type="vcs-browser">https://github.com/sxyazi/yazi</url>
+  <provides>
+    <binary>yazi</binary>
+    <binary>ya</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

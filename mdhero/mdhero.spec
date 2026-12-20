@@ -5,7 +5,7 @@
 
 Name:           mdhero
 Version:        0.2.12
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Markdown viewer and lightweight editor
 
 # mdhero itself is MIT. The rest covers the bundled crates, as printed by
@@ -24,6 +24,8 @@ Source1:        %{name}-%{version}-vendor.tar.xz
 # packages of both architectures
 Source2:        %{name}-%{version}-node_modules.tar.xz
 Source3:        %{name}.desktop
+# For GNOME Software and other software centres
+Source4:        com.mdhero.app.metainfo.xml
 # Upstream checks GitHub for a newer release and offers to download and
 # install upstream's own package over this one. dnf updates it here, so
 # drop the check, its menu item, its switch in Settings and the updater
@@ -35,6 +37,7 @@ ExclusiveArch:  x86_64 aarch64
 
 BuildRequires:  cargo-rpm-macros >= 26
 BuildRequires:  nodejs >= 22
+BuildRequires:  appstream
 BuildRequires:  desktop-file-utils
 BuildRequires:  pkgconfig(gtk+-3.0)
 BuildRequires:  pkgconfig(javascriptcoregtk-4.1)
@@ -75,6 +78,8 @@ cd src-tauri
 %install
 install -Dpm 0755 src-tauri/target/rpm/%{name} %{buildroot}%{_bindir}/%{name}
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications %{SOURCE3}
+install -Dpm 0644 %{SOURCE4} \
+    %{buildroot}%{_metainfodir}/com.mdhero.app.metainfo.xml
 for size in 32 64 128; do
     install -Dpm 0644 src-tauri/icons/${size}x${size}.png \
         %{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/%{name}.png
@@ -86,6 +91,7 @@ install -Dpm 0644 src-tauri/icons/icon.png \
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.mdhero.app.metainfo.xml
 # pnpm test
 node node_modules/vitest/vitest.mjs run
 cd src-tauri
@@ -98,8 +104,12 @@ cd src-tauri
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
+%{_metainfodir}/com.mdhero.app.metainfo.xml
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.12-2
+- Add AppStream metadata, so that software centres show the application
+
 * Mon Dec 07 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.12-1
 - Update to 0.2.12
 

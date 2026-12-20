@@ -172,10 +172,12 @@ for chroot in "${!todo[@]}"; do
         [ -f "$dir/$name" ] || stale[$chroot/$name]=1
     done
 
-    # Regenerate and sign the metadata. The signature lets dnf check the
-    # metadata (repo_gpgcheck).
+    # Regenerate and sign the metadata, with the AppStream catalogue for
+    # software centres. The signature lets dnf check the metadata
+    # (repo_gpgcheck).
     rm -rf "$site/$chroot/repodata"
     createrepo_c --baseurl "$assets_url/$chroot/" --outputdir "$site/$chroot" "$dir"
+    "$(dirname "$0")/appstream.sh" "$dir" "$site/$chroot/repodata" "$REPO_NAME"
     gpg --batch --yes --local-user "$GPG_KEY" --detach-sign --armor \
         "$site/$chroot/repodata/repomd.xml"
 done

@@ -319,7 +319,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Install tools
-        run: dnf -y install git createrepo_c dnf5-plugins jq gnupg2 rpm-sign gh
+        run: dnf -y install git createrepo_c dnf5-plugins jq gnupg2 rpm-sign gh appstream appstream-compose cpio
 
       - uses: actions/checkout@v7
 

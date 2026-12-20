@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -26,6 +26,8 @@ Source2:        zellij.desktop
 Source3:        zellij-config.kdl
 # Installed as /usr/bin/zellij-toolbox: runs zellij in a podman container
 Source4:        zellij-toolbox.sh
+# For GNOME Software and other software centres
+Source5:        dev.zellij.Zellij.metainfo.xml
 # The logo is taller than wide and has no viewBox, so icon renderers that
 # scale it to a square squash the hexagon. Make the canvas square with the
 # hexagon centred.
@@ -44,6 +46,7 @@ BuildRequires:  pkgconfig(libcurl)
 BuildRequires:  pkgconfig(openssl)
 BuildRequires:  pkgconfig(sqlite3)
 BuildRequires:  pkgconfig(zlib)
+BuildRequires:  appstream
 BuildRequires:  desktop-file-utils
 
 %description
@@ -123,10 +126,13 @@ install -Dpm 0644 completion.fish %{buildroot}%{fish_completions_dir}/zellij.fis
 install -Dpm 0644 completion.zsh %{buildroot}%{zsh_completions_dir}/_zellij
 install -Dpm 0644 assets/logo.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/zellij.svg
 desktop-file-install --dir=%{buildroot}%{_datadir}/applications %{SOURCE2}
+install -Dpm 0644 %{SOURCE5} \
+    %{buildroot}%{_metainfodir}/dev.zellij.Zellij.metainfo.xml
 install -Dpm 0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/zellij/config.kdl
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/zellij.desktop
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/dev.zellij.Zellij.metainfo.xml
 bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %{buildroot}%{_bindir}/zellij --version
 
@@ -143,10 +149,14 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %{_bindir}/zellij-toolbox
 %{_datadir}/applications/zellij.desktop
 %{_datadir}/icons/hicolor/scalable/apps/zellij.svg
+%{_metainfodir}/dev.zellij.Zellij.metainfo.xml
 %dir %{_sysconfdir}/zellij
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-3
+- Add AppStream metadata, so that software centres show the application
+
 * Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-2
 - Add zellij-toolbox, which runs zellij in a podman container created from the
   latest fedora-toolbox image, with the host's prompt and podman and the
