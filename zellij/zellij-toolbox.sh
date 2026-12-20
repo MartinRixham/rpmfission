@@ -7,7 +7,7 @@
 # zellij is installed in the container, and the config copied to it.
 #
 # The container sees the host's files at /run/host, and has the host's prompt
-# from there. The user's home, /tmp and $XDG_RUNTIME_DIR are shared.
+# from there, or else the copy of Fedora's that the Flatpak passes. The user's home, /tmp and $XDG_RUNTIME_DIR are shared.
 #
 # podman in it is podman-remote, a client of the host's through the user's
 # podman.socket, which CONTAINER_HOST names. The connection "local" is the same
@@ -41,7 +41,8 @@ setup='
 set -eu
 # As the host resolves names, also after it changes network
 ln -sfn /run/host/etc/resolv.conf /etc/resolv.conf
-# The prompt of the host. bash skips the link if the host does not have it
+# The prompt of the host. bash skips the link if the host does not have it, and
+# the Flatpak replaces it (see below)
 ln -sfn /run/host/etc/profile.d/bash-color-prompt.sh /etc/profile.d/bash-color-prompt.sh
 printf "%s ALL=(ALL) NOPASSWD: ALL\n" "$1" > /etc/sudoers.d/zellij-toolbox
 chmod 0440 /etc/sudoers.d/zellij-toolbox
@@ -60,7 +61,8 @@ uri = "unix://$2"
 EOF
 '
 
-# Run as root in the container at each start, with the config as $1
+# Run as root in the container at each start, with the config as $1 and
+# the prompt the Flatpak passes, if any, as $2
 # shellcheck disable=SC2016
 update='
 set -eu
@@ -72,6 +74,13 @@ if [ -L /usr/local/bin/zellij ]; then
     rm -f /usr/local/bin/zellij
 fi
 [ ! -L /etc/zellij ] || rm -f /etc/zellij
+# -e fails for a link to a prompt the host does not have. It is removed first, as
+# writing to it would write to the host.
+prompt=/etc/profile.d/bash-color-prompt.sh
+if [ -n "$2" ] && [ ! -e "$prompt" ]; then
+    rm -f "$prompt"
+    printf "%s\n" "$2" > "$prompt"
+fi
 [ -n "$1" ] || exit 0
 mkdir -p /etc/zellij
 printf "%s\n" "$1" > /etc/zellij/config.kdl
@@ -122,8 +131,8 @@ create() {
         }
     fi
     podman start "$name" 9>&- > /dev/null
-    podman exec --user root "$name" sh -c "$update" sh "$config" 9>&- ||
-        echo "zellij-toolbox: could not update zellij's config in the container" >&2
+    podman exec --user root "$name" sh -c "$update" sh "$config" "${TOOLBOX_PROMPT:-}" 9>&- ||
+        echo "zellij-toolbox: could not update the config in the container" >&2
 ) 9> "$runtime/$name.lock"
 
 # Of the terminal and the desktop session; unset ones are left out

@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        5%{?dist}
+Release:        6%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -154,6 +154,10 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-6
+- Let the Flatpak of zellij-toolbox pass Fedora's prompt to the container, for
+  hosts that do not have it
+
 * Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-5
 - Install zellij in the container of zellij-toolbox and copy the system-wide
   config to it, instead of using the host's, so that the Flatpak can share the

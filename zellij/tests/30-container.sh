@@ -92,4 +92,8 @@ run TOOLBOX_CONFIG=from-the-flatpak || fail "a start without the host's config f
 logged '<from-the-flatpak>'
 mv "$WORKDIR/config.kdl" /etc/zellij/config.kdl
 
+echo "== The prompt the Flatpak passes"
+run TOOLBOX_PROMPT=prompt-from-the-flatpak || fail "a start with the Flatpak's prompt failed"
+logged '<prompt-from-the-flatpak>'
+
 exit "$status"

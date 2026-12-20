@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Zellij Toolbox
+Name=Zellij
 GenericName=Terminal Multiplexer
 Comment=Zellij terminal workspace
 Exec=zellij-toolbox-window

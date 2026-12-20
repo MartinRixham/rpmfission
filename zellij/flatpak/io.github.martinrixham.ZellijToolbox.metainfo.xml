@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.martinrixham.ZellijToolbox</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>MIT AND GPL-2.0-or-later</project_license>
   <name>Zellij Toolbox</name>
   <summary>Terminal workspace with batteries included</summary>
   <developer id="dev.zellij">

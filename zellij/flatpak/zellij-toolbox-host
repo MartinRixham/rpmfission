@@ -12,7 +12,8 @@ share=${TOOLBOX_SHARE:-/app/share/zellij-toolbox}
 
 # Only what the terminal sets: the host's session has the rest, some of which,
 # such as the D-Bus address, is different in here
-env=(--env=TOOLBOX_CONFIG="$(< "$share/zellij-config.kdl")")
+env=(--env=TOOLBOX_CONFIG="$(< "$share/zellij-config.kdl")"
+    --env=TOOLBOX_PROMPT="$(< "$share/bash-color-prompt.sh")")
 for var in TERM COLORTERM NO_COLOR LANG "${!LC_@}" "${!ZELLIJ@}"; do
     [ -z "${!var+set}" ] || env+=(--env="$var=${!var}")
 done

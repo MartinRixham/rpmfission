@@ -114,7 +114,8 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dpm 0755 -t /app/bin zellij-toolbox-window zellij-toolbox-host
-      - install -Dpm 0644 -t /app/share/zellij-toolbox zellij-toolbox.sh zellij-config.kdl
+      - install -Dpm 0644 -t /app/share/zellij-toolbox zellij-toolbox.sh zellij-config.kdl bash-color-prompt.sh
+      - install -Dpm 0644 bash-color-prompt.COPYING /app/share/licenses/bash-color-prompt/COPYING
       - install -Dpm 0644 -t /app/share/applications $FLATPAK_ID.desktop
       - install -Dpm 0644 -t /app/share/metainfo $FLATPAK_ID.metainfo.xml
     sources:
@@ -126,6 +127,12 @@ modules:
         path: ../zellij-toolbox.sh
       - type: file
         path: ../zellij-config.kdl
+      # Fedora's prompt, for hosts without it: /etc/profile.d/bash-color-prompt.sh
+      # of bash-color-prompt-0.7.1-4.fc45, unchanged, and its license
+      - type: file
+        path: bash-color-prompt.sh
+      - type: file
+        path: bash-color-prompt.COPYING
       - type: file
         path: io.github.martinrixham.ZellijToolbox.desktop
       - type: file

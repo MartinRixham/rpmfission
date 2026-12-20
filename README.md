@@ -211,7 +211,10 @@ flatpak install https://martinrixham.github.io/rpmfission/zellij-toolbox.flatpak
 It has foot and the font, and needs podman on the host and a Wayland session.
 Its runtime comes from Flathub. It uses the same container as the package, so
 either one opens the same sessions, and both can be installed. It has the same
-system-wide config, which the host's `/etc/zellij/config.kdl` overrides.
+system-wide config, which the host's `/etc/zellij/config.kdl` overrides. It also
+has a copy of Fedora's prompt (`bash-color-prompt`), which the container gets if
+the host does not have it. Its launcher and window are called
+Zellij, and its entry in software centres Zellij Toolbox.
 
 It is not sandboxed: it runs podman on the host, through which it can do
 anything you can. Flatpak is only how it is delivered.
@@ -481,8 +484,8 @@ along with their checksums, and its `nftables_version` to that of
 packages, but for nftables, which Fedora does not package. Keep x264 and x265 at RPM Fusion's sonames
 while their packages, which link them, are installed alongside.
 
-The Flatpak's versions of foot, its libraries, the font, zellij's logo and the
-runtime, in `zellij/flatpak/`, are not checked, and are updated by hand.
+The Flatpak's versions of foot, its libraries, the font, zellij's logo, Fedora's
+prompt and the runtime, in `zellij/flatpak/`, are not checked, and are updated by hand.
 
 A spec that carries Fedora's patches for a package names it on a
 `# rpmfission-fedora-patches: <package>` line. The same workflow compares the

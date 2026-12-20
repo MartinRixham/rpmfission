@@ -1,6 +1,8 @@
 #!/bin/sh
-# Opens zellij in a window of its own. Arguments are zellij's.
+# Opens zellij in a window of its own. Arguments are zellij's. The title is
+# locked, as zellij would change it to the names of the session and pane.
 # shellcheck disable=SC2016
-exec foot -F --app-id="$FLATPAK_ID" --font="DroidSansM Nerd Font:size=11" \
+exec foot -F --app-id="$FLATPAK_ID" --title=Zellij --override=locked-title=yes \
+    --font="DroidSansM Nerd Font:size=11" \
     bash -c 'zellij-toolbox-host "$@" || read -rsn1 -p "Press any key to close"' \
     bash "$@"
