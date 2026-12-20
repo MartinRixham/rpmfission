@@ -2,9 +2,10 @@
 # zellij has only the bare binary and its shell completions, and zellij-toolbox
 # brings it in.
 # zellij-toolbox runs a user's zellij in the container of that name: created
-# from fedora-toolbox:latest the first time, with CONTAINER_HOST set, and
-# entered directly after that. A failed setup is started over. Root's runs on
-# the host. podman and systemctl are stubbed, as the test runs in a container.
+# from fedora-toolbox:latest the first time, with CONTAINER_HOST and a podman
+# connection set, and entered directly after that. A failed setup is started
+# over. Root's runs on the host. podman and systemctl are stubbed, as the test
+# runs in a container.
 set -euo pipefail
 
 dnf -y -q install zellij-toolbox file shadow-utils util-linux > /dev/null
@@ -65,6 +66,8 @@ run > /dev/null || fail "the first start failed"
 logged '<create><--name><zellij-toolbox-setup>'
 logged '<registry.fedoraproject.org/fedora-toolbox:latest>'
 logged "<CONTAINER_HOST=unix://$STUB_DIR/podman/podman.sock>"
+logged '[engine.service_destinations.local]'
+logged "<sh><tester></usr/bin/zellij><$STUB_DIR/podman/podman.sock>"
 logged 'addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo'
 logged 'systemctl --user enable --now podman.socket'
 logged '<rename><zellij-toolbox-setup><zellij-toolbox>'

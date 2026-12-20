@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -154,6 +154,10 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-4
+- Add the host's podman as a connection in the container of zellij-toolbox, for
+  podman-tui
+
 * Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-3
 - Add AppStream metadata, so that software centres show the application
 

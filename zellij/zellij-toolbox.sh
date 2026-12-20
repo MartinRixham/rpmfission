@@ -7,7 +7,8 @@
 # with the host. The user's home, /tmp and $XDG_RUNTIME_DIR are shared.
 #
 # podman in it is podman-remote, a client of the host's through the user's
-# podman.socket, which CONTAINER_HOST names.
+# podman.socket, which CONTAINER_HOST names. The connection "local" is the same
+# socket, for what only looks at podman's connections, such as podman-tui.
 #
 # To start over with a new container: podman rm -f zellij-toolbox
 set -euo pipefail
@@ -25,8 +26,8 @@ fi
 runtime=${XDG_RUNTIME_DIR:-/run/user/$EUID}
 user=$(id -un)
 
-# Run as root in the new container, with the user's name as $1 and zellij's
-# path as $2
+# Run as root in the new container, with the user's name as $1, zellij's path
+# as $2 and podman's socket as $3
 # shellcheck disable=SC2016
 setup='
 set -eu
@@ -45,12 +46,21 @@ dnf -y install podman-remote $libs
 # The repository this package comes from
 dnf config-manager addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo
 ln -sfn /usr/bin/podman-remote /usr/local/bin/podman
+# Not with "podman system connection add", which writes to the shared home
+mkdir -p /etc/containers/containers.conf.d
+cat > /etc/containers/containers.conf.d/zellij-toolbox.conf <<EOF
+[engine]
+active_service = "local"
+
+[engine.service_destinations.local]
+uri = "unix://$3"
+EOF
 '
 
 # Creates the container under another name until it is set up, so that an
 # interrupted setup is started over
 create() {
-    local new=$name-setup home
+    local new=$name-setup socket=$runtime/podman/podman.sock home
     home=$(realpath "$HOME")
     local volumes=(
         --volume /:/run/host:rslave
@@ -71,12 +81,12 @@ create() {
         "${volumes[@]}" --workdir "$HOME" \
         --env HOME="$HOME" --env USER="$user" --env SHELL=/bin/bash \
         --env XDG_RUNTIME_DIR="$runtime" \
-        --env CONTAINER_HOST="unix://$runtime/podman/podman.sock" \
+        --env CONTAINER_HOST="unix://$socket" \
         --env TERMINFO_DIRS=/etc/terminfo:/usr/share/terminfo:/run/host/usr/share/terminfo \
         --env container= \
         "$image" sleep infinity > /dev/null &&
         podman start "$new" > /dev/null &&
-        podman exec --user root "$new" sh -c "$setup" sh "$user" "$zellij" &&
+        podman exec --user root "$new" sh -c "$setup" sh "$user" "$zellij" "$socket" &&
         systemctl --user enable --now podman.socket &&
         podman rename "$new" "$name"
 }
