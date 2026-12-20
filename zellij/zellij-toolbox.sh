@@ -14,7 +14,7 @@ set -euo pipefail
 
 name=zellij-toolbox
 image=registry.fedoraproject.org/fedora-toolbox:latest
-zellij=/usr/libexec/zellij/zellij
+zellij=/usr/bin/zellij
 
 # Rootless podman is the user's: root, and shells already in a container, run
 # zellij where they are
@@ -87,7 +87,7 @@ create() {
     flock 9
     if ! podman container exists "$name" 9>&-; then
         create 9>&- || {
-            echo "zellij: could not set up the container $name" >&2
+            echo "zellij-toolbox: could not set up the container $name" >&2
             exit 1
         }
     fi

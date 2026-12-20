@@ -24,7 +24,7 @@ Source1:        %{name}-%{version}-vendor.tar.xz
 Source2:        zellij.desktop
 # System-wide config, for users who have no config of their own
 Source3:        zellij-config.kdl
-# Installed as /usr/bin/zellij: runs the real one in a podman container
+# Installed as /usr/bin/zellij-toolbox: runs zellij in a podman container
 Source4:        zellij-toolbox.sh
 # The logo is taller than wide and has no viewBox, so icon renderers that
 # scale it to a square squash the hexagon. Make the canvas square with the
@@ -46,6 +46,21 @@ BuildRequires:  pkgconfig(sqlite3)
 BuildRequires:  pkgconfig(zlib)
 BuildRequires:  desktop-file-utils
 
+%description
+Zellij is a workspace aimed at developers, ops-oriented people and anyone who
+loves the terminal. It is a terminal multiplexer with a plugin system that
+lets you build your own layouts and tools in any language that compiles to
+WebAssembly.
+
+This package has the zellij command and its shell completions. The desktop entry
+and system-wide config are in zellij-toolbox.
+
+%package        toolbox
+Summary:        Zellij in a podman container, with a desktop entry
+License:        MIT
+BuildArch:      noarch
+Requires:       %{name} = %{version}-%{release}
+
 # Used by zellij-toolbox.sh
 Requires:       bash
 Requires:       podman
@@ -55,15 +70,12 @@ Requires:       util-linux-core
 Requires:       foot
 Requires:       droid-sans-mono-nerd-fonts
 
-%description
-Zellij is a workspace aimed at developers, ops-oriented people and anyone who
-loves the terminal. It is a terminal multiplexer with a plugin system that
-lets you build your own layouts and tools in any language that compiles to
-WebAssembly.
+%description    toolbox
+Runs zellij in a podman container, zellij-toolbox, created on first use from
+the latest fedora-toolbox image, with the host's prompt. podman in the
+container is a client of the host's.
 
-It runs in a podman container, zellij-toolbox, created on first use from the
-latest fedora-toolbox image, with the host's prompt. podman in the container is
-a client of the host's.
+Also has a desktop entry that starts it, and zellij's system-wide config.
 
 %prep
 %autosetup -n %{name}-%{version} -p1 -a1
@@ -104,8 +116,8 @@ for shell in bash fish zsh; do
 done
 
 %install
-install -Dpm 0755 target/rpm/zellij %{buildroot}%{_libexecdir}/zellij/zellij
-install -Dpm 0755 %{SOURCE4} %{buildroot}%{_bindir}/zellij
+install -Dpm 0755 target/rpm/zellij %{buildroot}%{_bindir}/zellij
+install -Dpm 0755 %{SOURCE4} %{buildroot}%{_bindir}/zellij-toolbox
 install -Dpm 0644 completion.bash %{buildroot}%{bash_completions_dir}/zellij
 install -Dpm 0644 completion.fish %{buildroot}%{fish_completions_dir}/zellij.fish
 install -Dpm 0644 completion.zsh %{buildroot}%{zsh_completions_dir}/_zellij
@@ -115,17 +127,20 @@ install -Dpm 0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/zellij/config.kdl
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/zellij.desktop
-bash -n %{buildroot}%{_bindir}/zellij
-%{buildroot}%{_libexecdir}/zellij/zellij --version
+bash -n %{buildroot}%{_bindir}/zellij-toolbox
+%{buildroot}%{_bindir}/zellij --version
 
 %files
 %license LICENSE.md LICENSE.dependencies cargo-vendor.txt
 %doc README.md CHANGELOG.md
 %{_bindir}/zellij
-%{_libexecdir}/zellij/
 %{bash_completions_dir}/zellij
 %{fish_completions_dir}/zellij.fish
 %{zsh_completions_dir}/_zellij
+
+%files toolbox
+%license LICENSE.md
+%{_bindir}/zellij-toolbox
 %{_datadir}/applications/zellij.desktop
 %{_datadir}/icons/hicolor/scalable/apps/zellij.svg
 %dir %{_sysconfdir}/zellij
@@ -133,9 +148,11 @@ bash -n %{buildroot}%{_bindir}/zellij
 
 %changelog
 * Sat Dec 19 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-2
-- Run zellij in a podman container, zellij-toolbox, created from the latest
-  fedora-toolbox image, with the host's prompt and podman and the rpmfission
-  repository
+- Add zellij-toolbox, which runs zellij in a podman container created from the
+  latest fedora-toolbox image, with the host's prompt and podman and the
+  rpmfission repository, and run it from the desktop entry
+- Split everything but the zellij command and its shell completions out into
+  zellij-toolbox
 
 * Wed Nov 25 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-1
 - Update to 0.46.1

@@ -1,11 +1,13 @@
 #!/bin/bash
-# Installed, a user's zellij runs in the container zellij-toolbox: created
+# zellij has only the bare binary and its shell completions, and zellij-toolbox
+# brings it in.
+# zellij-toolbox runs a user's zellij in the container of that name: created
 # from fedora-toolbox:latest the first time, with CONTAINER_HOST set, and
 # entered directly after that. A failed setup is started over. Root's runs on
 # the host. podman and systemctl are stubbed, as the test runs in a container.
 set -euo pipefail
 
-dnf -y -q install zellij shadow-utils util-linux > /dev/null
+dnf -y -q install zellij-toolbox file shadow-utils util-linux > /dev/null
 
 status=0
 fail() {
@@ -13,12 +15,17 @@ fail() {
     status=1
 }
 
+echo "== zellij has only the binary and its completions"
+extra=$(rpm -ql zellij | grep -vE '^/usr/(bin/zellij$|share/(doc|licenses)/zellij(/|$)|share/(bash-completion|fish|zsh)/|lib/\.build-id(/|$))' || true)
+[ -z "$extra" ] || fail "zellij also has: $extra"
+
 echo "== Root, and in a container: run directly"
-zellij --version | grep -q '^zellij ' || fail "zellij does not run directly"
+file -bL /usr/bin/zellij | grep -q ELF || fail "the zellij command is not the bare binary"
+zellij-toolbox --version | grep -q '^zellij ' || fail "zellij does not run directly"
 
 # The test container stands in for the host
-sed -i 's|/run/\.containerenv|/run/.containerenv-absent|' /usr/bin/zellij
-grep -q containerenv-absent /usr/bin/zellij
+sed -i 's|/run/\.containerenv|/run/.containerenv-absent|' /usr/bin/zellij-toolbox
+grep -q containerenv-absent /usr/bin/zellij-toolbox
 
 id tester > /dev/null 2>&1 || useradd -m tester
 export STUB_DIR=$WORKDIR/state
@@ -38,12 +45,12 @@ EOF2
 printf '#!/bin/bash\necho "systemctl $*" >> "$STUB_DIR/log"\n' > "$stub/systemctl"
 chmod 755 "$stub"/*
 
-# run [<env>...]: the user runs "zellij attach 'a  b'"
+# run [<env>...]: the user runs "zellij-toolbox attach 'a  b'"
 run() {
     rm -f "$STUB_DIR/log"
     runuser -u tester -- env -i HOME=/home/tester PATH="$stub:/usr/bin" TERM=foot \
         XDG_RUNTIME_DIR="$STUB_DIR" STUB_DIR="$STUB_DIR" "$@" \
-        zellij attach "a  b" < /dev/null
+        zellij-toolbox attach "a  b" < /dev/null
 }
 logged() {
     grep -qF -- "$1" "$STUB_DIR/log" || fail "not run: $1; but: $(cat "$STUB_DIR/log")"

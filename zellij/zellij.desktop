@@ -4,7 +4,7 @@ Type=Application
 Name=Zellij
 GenericName=Terminal Multiplexer
 Comment=Zellij terminal workspace
-Exec=foot -F --app-id=zellij --font="DroidSansM Nerd Font:size=11" bash -c "zellij || read -rsn1 -p 'Press any key to close'"
+Exec=foot -F --app-id=zellij --font="DroidSansM Nerd Font:size=11" bash -c "zellij-toolbox || read -rsn1 -p 'Press any key to close'"
 Icon=zellij
 Terminal=false
 Categories=System;TerminalEmulator;

@@ -65,7 +65,7 @@ which Fedora builds for x86_64 only.
 | [x264](x264/x264.spec) | https://code.videolan.org/videolan/x264 |
 | [x265](x265/x265.spec) | https://bitbucket.org/multicoreware/x265_git |
 | [yazi](yazi/yazi.spec) | https://github.com/sxyazi/yazi |
-| [zellij](zellij/zellij.spec) | https://github.com/zellij-org/zellij |
+| [zellij](zellij/zellij.spec) (with `zellij-toolbox`, which runs it in a container) | https://github.com/zellij-org/zellij |
 
 ### FFmpeg and hardware video acceleration
 
@@ -163,12 +163,23 @@ rpm-ostree does not allow.
 
 ### Zellij in a container
 
-`zellij` runs in a podman container, `zellij-toolbox`, so its panes are shells
-in the container. The first start creates it from the latest
-`fedora-toolbox` image, which takes a download. It has the host's prompt and
-name, and shares the home directory, `/tmp` and the network; the rest of the
-host is at `/run/host`. `sudo dnf install` in it needs no password,
-and has this repository enabled.
+The `zellij` package has only the `zellij` command, which runs on the host, and
+its shell completions.
+`zellij-toolbox` adds a command of that name, which runs zellij in a podman
+container, so its panes are shells in the container:
+
+```sh
+sudo dnf install zellij-toolbox
+```
+
+It also has the desktop entry, which runs `zellij-toolbox`, and the system-wide
+config, `/etc/zellij/config.kdl`.
+
+The first start creates the container, also called `zellij-toolbox`, from the
+latest `fedora-toolbox` image, which takes a download. It has the host's prompt
+and name, and shares the home directory, `/tmp` and the network; the rest of
+the host is at `/run/host`. `sudo dnf install` in it needs no password, and has
+this repository enabled.
 
 `podman` in the container is a client of the host's, through `CONTAINER_HOST`
 and the user's `podman.socket`, which the first start enables. Paths in `-v`
@@ -181,8 +192,7 @@ it with a new one, which ends the sessions running in it:
 podman rm -f zellij-toolbox
 ```
 
-Root, and shells already in a container, run zellij directly. So does
-`/usr/libexec/zellij/zellij`, to run it on the host.
+Run by root, or in a container, `zellij-toolbox` runs zellij directly.
 
 ### DisplayPort over USB-C on Apple Silicon
 
