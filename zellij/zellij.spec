@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -154,6 +154,11 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-5
+- Install zellij in the container of zellij-toolbox and copy the system-wide
+  config to it, instead of using the host's, so that the Flatpak can share the
+  container
+
 * Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-4
 - Add the host's podman as a connection in the container of zellij-toolbox, for
   podman-tui

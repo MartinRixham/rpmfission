@@ -205,6 +205,10 @@ EOF
     echo "<!doctype html><meta charset=utf-8><title>$REPO_NAME</title>"
     echo "<h1>$REPO_NAME</h1>"
     echo "<pre>sudo dnf config-manager addrepo --from-repofile=$REPO_URL/$REPO_NAME.repo</pre>"
+    # From publish-flatpak.sh
+    if [ -f "$site/zellij-toolbox.flatpakref" ]; then
+        echo "<p>Flatpak: <a href=\"$REPO_URL/zellij-toolbox.flatpakref\">Zellij Toolbox</a></p>"
+    fi
     for dir in "$site"/fedora-*/; do
         chroot=$(basename "$dir")
         echo "<h2>$chroot</h2><ul>"

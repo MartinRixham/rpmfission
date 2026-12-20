@@ -3,9 +3,10 @@
 # brings it in.
 # zellij-toolbox runs a user's zellij in the container of that name: created
 # from fedora-toolbox:latest the first time, with CONTAINER_HOST and a podman
-# connection set, and entered directly after that. A failed setup is started
-# over. Root's runs on the host. podman and systemctl are stubbed, as the test
-# runs in a container.
+# connection set, and entered directly after that. zellij is installed in it, and
+# the host's config copied to it, as the Flatpak shares it. A failed setup is
+# started over. Root's runs on the host. podman and systemctl are stubbed, as the
+# test runs in a container.
 set -euo pipefail
 
 dnf -y -q install zellij-toolbox file shadow-utils util-linux > /dev/null
@@ -67,17 +68,28 @@ logged '<create><--name><zellij-toolbox-setup>'
 logged '<registry.fedoraproject.org/fedora-toolbox:latest>'
 logged "<CONTAINER_HOST=unix://$STUB_DIR/podman/podman.sock>"
 logged '[engine.service_destinations.local]'
-logged "<sh><tester></usr/bin/zellij><$STUB_DIR/podman/podman.sock>"
+logged "<sh><tester><$STUB_DIR/podman/podman.sock>"
+logged 'dnf -y install podman-remote zellij'
 logged 'addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo'
 logged 'systemctl --user enable --now podman.socket'
 logged '<rename><zellij-toolbox-setup><zellij-toolbox>'
 logged '<attach><a  b>'
+logged 'pane_frame_style "full"'
 
 echo "== Later starts"
 run || fail "a later start failed"
 grep -q '^<create>' "$STUB_DIR/log" && fail "the container was created again"
 logged '<start><zellij-toolbox>'
 logged '<TERM=foot>'
+logged 'pane_frame_style "full"'
 logged '<attach><a  b>'
+
+echo "== The config the Flatpak passes"
+run TOOLBOX_CONFIG=from-the-flatpak || fail "a start with the Flatpak's config failed"
+grep -q from-the-flatpak "$STUB_DIR/log" && fail "the host's config is not preferred"
+mv /etc/zellij/config.kdl "$WORKDIR/config.kdl"
+run TOOLBOX_CONFIG=from-the-flatpak || fail "a start without the host's config failed"
+logged '<from-the-flatpak>'
+mv "$WORKDIR/config.kdl" /etc/zellij/config.kdl
 
 exit "$status"

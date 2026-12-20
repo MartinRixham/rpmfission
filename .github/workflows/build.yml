@@ -40,6 +40,7 @@ jobs:
       builds-stage3: ${{ steps.builds.outputs.builds-stage3 }}
       tests: ${{ steps.builds.outputs.tests }}
       image: ${{ steps.builds.outputs.image }}
+      flatpak: ${{ steps.builds.outputs.flatpak }}
     steps:
       # git before checkout, or it downloads the tree without history
       - name: Install tools
@@ -218,6 +219,13 @@ jobs:
           fi
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
+          # Whether to build the Flatpak of zellij-toolbox (see flatpak.yml)
+          flatpak=false
+          if grep -qw zellij <<< "$selected"; then
+            flatpak=true
+          fi
+          echo "flatpak=$flatpak" >> "$GITHUB_OUTPUT"
+
   build:
     needs: plan
     if: needs.plan.outputs.builds != '[]'
@@ -385,4 +393,14 @@ jobs:
       contents: write
       packages: write
     uses: ./.github/workflows/build-image.yml
+    secrets: inherit
+
+  # After the other jobs that rewrite gh-pages, whatever became of them: their
+  # concurrency group keeps only one job waiting, and cancels any other
+  flatpak:
+    needs: [plan, publish, image]
+    if: ${{ !cancelled() && needs.plan.outputs.flatpak == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/flatpak.yml
     secrets: inherit

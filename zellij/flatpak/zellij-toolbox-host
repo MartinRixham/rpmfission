@@ -1,0 +1,44 @@
+#!/bin/bash
+# Runs zellij-toolbox.sh on the host, in this terminal. Arguments are zellij's.
+#
+# flatpak-spawn passes the terminal on, but the host's processes are not in its
+# foreground process group, so the kernel does not tell them when the window is
+# resized, and flatpak-spawn does not forward SIGWINCH. It does forward SIGCONT,
+# which is sent for it here and turned back into SIGWINCH on the host. SIGCONT
+# does no harm if it arrives before the host's side is ready for it.
+set -euo pipefail
+
+share=${TOOLBOX_SHARE:-/app/share/zellij-toolbox}
+
+# Only what the terminal sets: the host's session has the rest, some of which,
+# such as the D-Bus address, is different in here
+env=(--env=TOOLBOX_CONFIG="$(< "$share/zellij-config.kdl")")
+for var in TERM COLORTERM NO_COLOR LANG "${!LC_@}" "${!ZELLIJ@}"; do
+    [ -z "${!var+set}" ] || env+=(--env="$var=${!var}")
+done
+
+# Waits for $pid, through the signals that interrupt wait, and exits as it did
+# shellcheck disable=SC2016
+wait_for='while :; do
+    rc=0
+    wait "$pid" || rc=$?
+    kill -0 "$pid" 2> /dev/null || exit "$rc"
+done'
+
+# $1 is zellij-toolbox.sh. Signals go to the whole process group, as from a
+# terminal, since rootless podman is two processes.
+# shellcheck disable=SC2016
+host='
+trap "kill -WINCH 0" CONT
+trap "trap - HUP; kill -HUP 0" HUP
+script=$1
+shift
+bash -c "$script" zellij-toolbox "$@" <&0 &
+pid=$!
+'$wait_for
+
+flatpak-spawn --host --directory="$HOME" "${env[@]}" \
+    bash -c "$host" zellij-toolbox "$(< "$share/zellij-toolbox.sh")" "$@" <&0 &
+pid=$!
+trap 'kill -CONT "$pid" 2> /dev/null' WINCH
+eval "$wait_for"

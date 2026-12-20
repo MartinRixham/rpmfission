@@ -181,6 +181,10 @@ and name, and shares the home directory, `/tmp` and the network; the rest of
 the host is at `/run/host`. `sudo dnf install` in it needs no password, and has
 this repository enabled.
 
+zellij is installed in the container, so upgrade it there, with
+`sudo dnf upgrade zellij`, rather than on the host. Each start copies the
+host's `/etc/zellij/config.kdl` to the container.
+
 `podman` in the container is a client of the host's, through `CONTAINER_HOST`
 and the user's `podman.socket`, which the first start enables. It is also
 podman's connection `local`, which `podman-tui` needs. Paths in `-v` are the
@@ -194,6 +198,23 @@ podman rm -f zellij-toolbox
 ```
 
 Run by root, or in a container, `zellij-toolbox` runs zellij directly.
+
+#### As a Flatpak
+
+`zellij-toolbox` is also a Flatpak, for x86_64 and aarch64, which needs nothing
+layered on Silverblue:
+
+```sh
+flatpak install https://martinrixham.github.io/rpmfission/zellij-toolbox.flatpakref
+```
+
+It has foot and the font, and needs podman on the host and a Wayland session.
+Its runtime comes from Flathub. It uses the same container as the package, so
+either one opens the same sessions, and both can be installed. It has the same
+system-wide config, which the host's `/etc/zellij/config.kdl` overrides.
+
+It is not sandboxed: it runs podman on the host, through which it can do
+anything you can. Flatpak is only how it is delivered.
 
 ### DisplayPort over USB-C on Apple Silicon
 
@@ -433,6 +454,13 @@ through `qemu-user-static`, but slowly.
   publish job's concurrency group, as both rewrite `gh-pages`. To build and test it
   locally:
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
+- The Flatpak of `zellij-toolbox` (`zellij/flatpak/`, built by
+  `.github/workflows/flatpak.yml`) is built when `zellij/` changes.
+  `zellij/flatpak/test.sh` installs it and runs its launcher on a terminal with
+  podman stubbed, checking that resizes reach podman, which `flatpak-spawn` does
+  not pass on itself. It cannot test foot's window. Only `main` publishes
+  (`.github/scripts/publish-flatpak.sh`), to a Flatpak repository in `flatpak/`
+  on `gh-pages`, signed with the RPM signing key. Only the newest build is kept.
 
 ## Upstream updates
 
@@ -452,6 +480,9 @@ along with their checksums, and its `nftables_version` to that of
 `linux/netfilter/go.mod`: the netfilter library builds against Fedora's Go
 packages, but for nftables, which Fedora does not package. Keep x264 and x265 at RPM Fusion's sonames
 while their packages, which link them, are installed alongside.
+
+The Flatpak's versions of foot, its libraries, the font, zellij's logo and the
+runtime, in `zellij/flatpak/`, are not checked, and are updated by hand.
 
 A spec that carries Fedora's patches for a package names it on a
 `# rpmfission-fedora-patches: <package>` line. The same workflow compares the

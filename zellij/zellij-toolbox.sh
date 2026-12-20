@@ -2,9 +2,12 @@
 # Runs zellij in the podman container zellij-toolbox, creating it from the
 # latest fedora-toolbox image the first time. Arguments are zellij's.
 #
-# The container sees the host's files at /run/host, and runs the host's zellij
-# with the host's /etc/zellij and prompt from there, so they stay up to date
-# with the host. The user's home, /tmp and $XDG_RUNTIME_DIR are shared.
+# Both the zellij-toolbox package and the Flatpak (see flatpak/) run this on the
+# host, and share the container, so it must not depend on either being there:
+# zellij is installed in the container, and the config copied to it.
+#
+# The container sees the host's files at /run/host, and has the host's prompt
+# from there. The user's home, /tmp and $XDG_RUNTIME_DIR are shared.
 #
 # podman in it is podman-remote, a client of the host's through the user's
 # podman.socket, which CONTAINER_HOST names. The connection "local" is the same
@@ -15,36 +18,36 @@ set -euo pipefail
 
 name=zellij-toolbox
 image=registry.fedoraproject.org/fedora-toolbox:latest
-zellij=/usr/bin/zellij
 
 # Rootless podman is the user's: root, and shells already in a container, run
 # zellij where they are
 if [ "$EUID" -eq 0 ] || [ -e /run/.containerenv ]; then
-    exec "$zellij" "$@"
+    exec /usr/bin/zellij "$@"
 fi
 
 runtime=${XDG_RUNTIME_DIR:-/run/user/$EUID}
 user=$(id -un)
 
-# Run as root in the new container, with the user's name as $1, zellij's path
-# as $2 and podman's socket as $3
+# The system-wide config: the host's, or else the one the Flatpak passes
+config=${TOOLBOX_CONFIG:-}
+if [ -r /etc/zellij/config.kdl ]; then
+    config=$(< /etc/zellij/config.kdl)
+fi
+
+# Run as root in the new container, with the user's name as $1 and podman's
+# socket as $2
 # shellcheck disable=SC2016
 setup='
 set -eu
 # As the host resolves names, also after it changes network
 ln -sfn /run/host/etc/resolv.conf /etc/resolv.conf
-ln -sfn /run/host/etc/zellij /etc/zellij
 # The prompt of the host. bash skips the link if the host does not have it
 ln -sfn /run/host/etc/profile.d/bash-color-prompt.sh /etc/profile.d/bash-color-prompt.sh
-# For "zellij action" and the like in a pane
-ln -sfn "/run/host$2" /usr/local/bin/zellij
 printf "%s ALL=(ALL) NOPASSWD: ALL\n" "$1" > /etc/sudoers.d/zellij-toolbox
 chmod 0440 /etc/sudoers.d/zellij-toolbox
-# Libraries zellij was linked to on an older Fedora, such as OpenSSL 3
-libs=$(ldd "/run/host$2" | sed -n "s/^[[:space:]]*\([^ ]*\) => not found.*/\1()(64bit)/p")
-dnf -y install podman-remote $libs
-# The repository this package comes from
+# The repository zellij comes from
 dnf config-manager addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo
+dnf -y install podman-remote zellij
 ln -sfn /usr/bin/podman-remote /usr/local/bin/podman
 # Not with "podman system connection add", which writes to the shared home
 mkdir -p /etc/containers/containers.conf.d
@@ -53,8 +56,25 @@ cat > /etc/containers/containers.conf.d/zellij-toolbox.conf <<EOF
 active_service = "local"
 
 [engine.service_destinations.local]
-uri = "unix://$3"
+uri = "unix://$2"
 EOF
+'
+
+# Run as root in the container at each start, with the config as $1
+# shellcheck disable=SC2016
+update='
+set -eu
+# Containers from before 0.46.1-5 have links to zellij and its config on the
+# host, where the Flatpak has neither
+if [ -L /usr/local/bin/zellij ]; then
+    echo "Installing zellij in the container..."
+    dnf -y install zellij
+    rm -f /usr/local/bin/zellij
+fi
+[ ! -L /etc/zellij ] || rm -f /etc/zellij
+[ -n "$1" ] || exit 0
+mkdir -p /etc/zellij
+printf "%s\n" "$1" > /etc/zellij/config.kdl
 '
 
 # Creates the container under another name until it is set up, so that an
@@ -86,7 +106,7 @@ create() {
         --env container= \
         "$image" sleep infinity > /dev/null &&
         podman start "$new" > /dev/null &&
-        podman exec --user root "$new" sh -c "$setup" sh "$user" "$zellij" "$socket" &&
+        podman exec --user root "$new" sh -c "$setup" sh "$user" "$socket" &&
         systemctl --user enable --now podman.socket &&
         podman rename "$new" "$name"
 }
@@ -102,6 +122,8 @@ create() {
         }
     fi
     podman start "$name" 9>&- > /dev/null
+    podman exec --user root "$name" sh -c "$update" sh "$config" 9>&- ||
+        echo "zellij-toolbox: could not update zellij's config in the container" >&2
 ) 9> "$runtime/$name.lock"
 
 # Of the terminal and the desktop session; unset ones are left out
@@ -124,7 +146,7 @@ exec podman exec --interactive "${tty[@]}" --detach-keys= "${env[@]}" "$name" sh
     cd "$1" 2> /dev/null || cd "/run/host$1" 2> /dev/null || cd
     shift
     zellij --version > /dev/null || {
-        echo "zellij does not run in this container, which may be older than the host." >&2
+        echo "zellij does not run in this container." >&2
         echo "To replace it, losing what was installed in it: podman rm -f '"$name"'" >&2
         exit 1
     }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.martinrixham.ZellijToolbox</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Zellij Toolbox</name>
+  <summary>Terminal workspace with batteries included</summary>
+  <developer id="dev.zellij">
+    <name>Zellij Contributors</name>
+  </developer>
+  <description>
+    <p>
+      Zellij is a terminal workspace and multiplexer. It splits a window into
+      panes and tabs, and its plugin system lets you build your own layouts
+      and tools in any language that compiles to WebAssembly.
+    </p>
+    <p>
+      This package opens it in a terminal window of its own, running in a
+      podman container that is created on first use from the latest Fedora
+      Toolbox image. It needs podman on the host, and is not sandboxed.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.martinrixham.ZellijToolbox.desktop</launchable>
+  <url type="homepage">https://zellij.dev</url>
+  <url type="bugtracker">https://github.com/zellij-org/zellij/issues</url>
+  <url type="vcs-browser">https://github.com/zellij-org/zellij</url>
+  <url type="donation">https://github.com/sponsors/imsnif</url>
+  <provides>
+    <binary>zellij-toolbox-window</binary>
+  </provides>
+  <releases>
+    <release version="0.46.1" date="2026-12-20"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

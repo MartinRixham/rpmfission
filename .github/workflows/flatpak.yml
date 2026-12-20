@@ -1,0 +1,102 @@
+name: Build Flatpak
+
+# Builds the zellij-toolbox Flatpak (zellij/flatpak/) for each architecture,
+# and on main publishes it to the Flatpak repository on gh-pages (see
+# .github/scripts/publish-flatpak.sh). Called by build.yml when zellij/ changes.
+
+on:
+  workflow_call:
+
+env:
+  APP: io.github.martinrixham.ZellijToolbox
+
+jobs:
+  build:
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    container:
+      image: registry.fedoraproject.org/fedora:latest
+      # For flatpak-builder's own sandbox
+      options: --privileged
+    steps:
+      - name: Install tools
+        run: dnf -y install git patch appstream appstream-compose desktop-file-utils flatpak flatpak-builder
+
+      - uses: actions/checkout@v7
+
+      # Retried, as downloads of the runtime and sources sometimes fail
+      - name: Download the runtime and sources
+        run: |
+          flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          for delay in 30 90 0; do
+            flatpak-builder --install-deps-from=flathub --install-deps-only build \
+              zellij/flatpak/$APP.yml &&
+              flatpak-builder --force-clean --download-only build zellij/flatpak/$APP.yml &&
+              exit 0
+            [ $delay -gt 0 ] || exit 1
+            echo "::warning::Download failed; retrying in $delay seconds"
+            sleep $delay
+          done
+
+      - name: Build
+        run: |
+          flatpak-builder --force-clean --disable-download --disable-rofiles-fuse \
+            --repo=repo build zellij/flatpak/$APP.yml
+          mkdir bundle
+          flatpak build-bundle repo bundle/$APP-${{ matrix.arch }}.flatpak $APP stable
+
+      - name: Test
+        run: zellij/flatpak/test.sh bundle/$APP-${{ matrix.arch }}.flatpak
+
+      - uses: ./.github/actions/upload-artifact-retry
+        with:
+          name: flatpak-${{ matrix.arch }}
+          path: bundle/
+
+  # Publishes the architectures that built, even if the other failed. It
+  # rewrites gh-pages, like build.yml's publish job, with which it shares a
+  # concurrency group.
+  publish:
+    needs: build
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["success", "failure"]'), needs.build.result)
+    runs-on: ubuntu-latest
+    container:
+      image: registry.fedoraproject.org/fedora:latest
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Install tools
+        run: dnf -y install git gnupg2 flatpak ostree
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: flatpak-*
+          merge-multiple: true
+          path: bundles
+
+      - name: Update repository
+        env:
+          REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          REPO_NAME: ${{ github.event.repository.name }}
+          SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::The RPM_SIGNING_KEY secret is not set"
+            exit 1
+          fi
+          gpg --batch --import <<< "$SIGNING_KEY"
+          GPG_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+          export GPG_KEY
+          mkdir -p bundles
+          .github/scripts/publish-flatpak.sh bundles

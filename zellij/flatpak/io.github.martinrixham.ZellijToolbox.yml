@@ -1,0 +1,132 @@
+# zellij-toolbox as a Flatpak: foot, the font and the launcher. It runs
+# ../zellij-toolbox.sh on the host, which needs podman there, and zellij itself
+# is installed in the container that makes. See .github/workflows/flatpak.yml.
+id: io.github.martinrixham.ZellijToolbox
+branch: stable
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: zellij-toolbox-window
+separate-locales: false
+finish-args:
+  # foot has no X11 support
+  - --socket=wayland
+  - --device=dri
+  # flatpak-spawn --host, to run podman. This allows anything on the host: the
+  # Flatpak is not a sandbox.
+  - --talk-name=org.freedesktop.Flatpak
+build-options:
+  no-debuginfo: true
+  strip: true
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/pkgconfig
+  - /share/doc
+  - /share/man
+  - '*.a'
+  - '*.la'
+modules:
+  - name: utf8proc
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DBUILD_SHARED_LIBS=ON
+      - -DCMAKE_INSTALL_LIBDIR=lib
+    sources:
+      - type: git
+        url: https://github.com/JuliaStrings/utf8proc.git
+        tag: v2.12.0
+        commit: 79cdd5ab40c79afa559f689ffc13b76812dee1ac
+
+  - name: tllist
+    buildsystem: meson
+    sources:
+      - type: git
+        url: https://codeberg.org/dnkl/tllist.git
+        tag: 1.1.0
+        commit: 8dcb0725c73eee9e350f41a921faf0bcd2ab9920
+
+  - name: fcft
+    buildsystem: meson
+    config-opts:
+      - -Ddocs=disabled
+      - -Dtest-text-shaping=false
+    sources:
+      - type: git
+        url: https://codeberg.org/dnkl/fcft.git
+        tag: 3.3.3
+        commit: 38de2ae450df667ac71ba4811fe535aa1954a217
+
+  - name: foot
+    buildsystem: meson
+    config-opts:
+      - -Ddocs=disabled
+      - -Dtests=false
+      # flatpak-builder's build type leaves assertions on
+      - -Db_ndebug=true
+      - -Dthemes=false
+      # The SDK's tic is too old for it, and the container has foot's terminfo
+      - -Dterminfo=disabled
+      - -Dutmp-backend=none
+      - -Dwerror=false
+    cleanup:
+      - /share/applications/foot*
+      - /share/icons/hicolor/*/apps/foot*
+      - /share/bash-completion
+      - /share/fish
+      - /share/zsh
+      - /lib/systemd
+      - /share/systemd
+    sources:
+      - type: git
+        url: https://codeberg.org/dnkl/foot.git
+        tag: 1.29.0
+        commit: da1a14a4ebe8154ef3609ef5faf69bad4888fba9
+
+  # The same release as ../../droid-sans-mono-nerd-fonts
+  - name: font
+    buildsystem: simple
+    build-commands:
+      - install -Dpm 0644 -t /app/share/fonts DroidSansMNerdFont-*.otf
+      - install -Dpm 0644 -t /app/share/licenses/droid-sans-mono-nerd-fonts LICENSE.txt
+    sources:
+      - type: archive
+        url: https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/DroidSansMono.tar.xz
+        sha512: c103f94185ae0529f8de21ee0b7bae6e16fdc4b972801f2633975df2b1a6d44a3c3c0034ad8c3ceafa9f9ff513c9b1103e54863c9f99bf782f466d5e18a3c990
+        strip-components: 0
+
+  # The logo is upstream's with the patch of zellij.spec
+  - name: zellij-logo
+    buildsystem: simple
+    build-commands:
+      - install -Dpm 0644 assets/logo.svg /app/share/icons/hicolor/scalable/apps/$FLATPAK_ID.svg
+      - install -Dpm 0644 LICENSE.md /app/share/licenses/zellij/LICENSE.md
+    sources:
+      - type: archive
+        url: https://github.com/zellij-org/zellij/archive/v0.46.1/zellij-0.46.1.tar.gz
+        sha512: 574101dccf225479bb94c564c711b911188f407ed2e3c97085d419cdac17167948495da199f278faa09fdd2f5eae4079c563289b4f7a25a47e942127cf57e0a0
+      - type: patch
+        path: ../zellij-logo-viewbox.patch
+
+  - name: zellij-toolbox
+    buildsystem: simple
+    build-commands:
+      - install -Dpm 0755 -t /app/bin zellij-toolbox-window zellij-toolbox-host
+      - install -Dpm 0644 -t /app/share/zellij-toolbox zellij-toolbox.sh zellij-config.kdl
+      - install -Dpm 0644 -t /app/share/applications $FLATPAK_ID.desktop
+      - install -Dpm 0644 -t /app/share/metainfo $FLATPAK_ID.metainfo.xml
+    sources:
+      - type: file
+        path: zellij-toolbox-window
+      - type: file
+        path: zellij-toolbox-host
+      - type: file
+        path: ../zellij-toolbox.sh
+      - type: file
+        path: ../zellij-config.kdl
+      - type: file
+        path: io.github.martinrixham.ZellijToolbox.desktop
+      - type: file
+        path: io.github.martinrixham.ZellijToolbox.metainfo.xml
