@@ -1,6 +1,6 @@
 #!/bin/bash
-# zellij has only the bare binary and its shell completions, and zellij-toolbox
-# brings it in.
+# zellij has only the bare binary and its shell completions. zellij-toolbox does
+# not bring it in, as it installs it in the container; root's runs the host's.
 # zellij-toolbox runs a user's zellij in the container of that name: created
 # by Toolbx from fedora-toolbox:latest the first time, with CONTAINER_HOST and a
 # podman connection set, and entered directly after that. Older containers, not
@@ -10,7 +10,7 @@
 # stubbed, as the test runs in a container.
 set -euo pipefail
 
-dnf -y -q install zellij-toolbox file shadow-utils util-linux > /dev/null
+dnf -y -q install zellij zellij-toolbox file shadow-utils util-linux > /dev/null
 
 status=0
 fail() {

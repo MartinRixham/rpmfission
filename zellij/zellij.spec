@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -62,7 +62,6 @@ and system-wide config are in zellij-toolbox.
 Summary:        Zellij in a Toolbx container, with a desktop entry
 License:        MIT
 BuildArch:      noarch
-Requires:       %{name} = %{version}-%{release}
 
 # Used by zellij-toolbox.sh
 Requires:       bash
@@ -155,6 +154,9 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Mon Dec 21 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-8
+- Do not require zellij in zellij-toolbox, which installs it in the container
+
 * Mon Dec 21 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-7
 - Create the container of zellij-toolbox with toolbox create, so that toolbox
   enter can use it. Older containers are still used, with advice to replace
