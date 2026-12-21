@@ -3,8 +3,8 @@
 # Fedora container with flatpak, the app's runtime installed.
 #
 # Installs the bundle, and runs its launcher on a terminal, in the sandbox,
-# through flatpak-spawn and the session helper. podman is stubbed by a program
-# that reports what reaches it: its arguments, the window's resizes, Ctrl-C and
+# through flatpak-spawn and the session helper. toolbox is stubbed by one that
+# logs its arguments, and podman by a program that reports what reaches it: its arguments, the window's resizes, Ctrl-C and
 # the window closing. foot itself needs a Wayland session, so only its
 # --version is run.
 set -euo pipefail
@@ -26,6 +26,8 @@ import os, signal, sys, tty
 log = open(os.environ["STUB_LOG"], "a", buffering=1)
 args = sys.argv[1:]
 log.write(f"podman {args}\n")
+if args[0] == "inspect":
+    print("toolbox")
 if args[0] != "exec" or "--interactive" not in args:
     sys.exit(0)
 if os.fork():
@@ -45,7 +47,13 @@ while data := os.read(0, 100):
     if data == b"q":
         os._exit(7)
 EOF
-chmod 755 "$work" "$work/bin" "$work/bin/podman"
+cat > "$work/bin/toolbox" <<'EOF'
+#!/usr/bin/python3
+import os, sys
+with open(os.environ["STUB_LOG"], "a") as log:
+    log.write(f"toolbox {sys.argv[1:]}\n")
+EOF
+chmod 755 "$work" "$work/bin" "$work/bin/podman" "$work/bin/toolbox"
 chown -R tester "$work"
 
 # The test's container stands in for the host, so the launcher gets a copy of

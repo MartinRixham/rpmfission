@@ -1,5 +1,5 @@
 # zellij-toolbox as a Flatpak: foot, the font and the launcher. It runs
-# ../zellij-toolbox.sh on the host, which needs podman there, and zellij itself
+# ../zellij-toolbox.sh on the host, which needs toolbox and podman there, and zellij itself
 # is installed in the container that makes. See .github/workflows/flatpak.yml.
 id: io.github.martinrixham.ZellijToolbox
 branch: stable

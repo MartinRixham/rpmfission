@@ -16,8 +16,9 @@
     </p>
     <p>
       This package opens it in a terminal window of its own, running in a
-      podman container that is created on first use from the latest Fedora
-      Toolbox image. It needs podman on the host, and is not sandboxed.
+      Toolbx container that is created on first use from the latest Fedora
+      Toolbox image. It needs toolbox and podman on the host, and is not
+      sandboxed.
     </p>
   </description>
   <launchable type="desktop-id">io.github.martinrixham.ZellijToolbox.desktop</launchable>

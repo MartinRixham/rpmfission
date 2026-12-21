@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -59,7 +59,7 @@ This package has the zellij command and its shell completions. The desktop entry
 and system-wide config are in zellij-toolbox.
 
 %package        toolbox
-Summary:        Zellij in a podman container, with a desktop entry
+Summary:        Zellij in a Toolbx container, with a desktop entry
 License:        MIT
 BuildArch:      noarch
 Requires:       %{name} = %{version}-%{release}
@@ -67,6 +67,7 @@ Requires:       %{name} = %{version}-%{release}
 # Used by zellij-toolbox.sh
 Requires:       bash
 Requires:       podman
+Requires:       toolbox
 Requires:       util-linux-core
 
 # Used by the desktop entry
@@ -74,8 +75,8 @@ Requires:       foot
 Requires:       droid-sans-mono-nerd-fonts
 
 %description    toolbox
-Runs zellij in a podman container, zellij-toolbox, created on first use from
-the latest fedora-toolbox image, with the host's prompt. podman in the
+Runs zellij in a Toolbx container, zellij-toolbox, created on first use from
+the latest fedora-toolbox image, which toolbox enter can also use, with the host's prompt. podman in the
 container is a client of the host's.
 
 Also has a desktop entry that starts it, and zellij's system-wide config.
@@ -154,6 +155,12 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Mon Dec 21 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-7
+- Create the container of zellij-toolbox with toolbox create, so that toolbox
+  enter can use it. Older containers are still used, with advice to replace
+  them.
+- Keep the host's prompt in it over the one of Toolbx
+
 * Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-6
 - Let the Flatpak of zellij-toolbox pass Fedora's prompt to the container, for
   hosts that do not have it

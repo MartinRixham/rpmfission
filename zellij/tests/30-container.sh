@@ -2,11 +2,12 @@
 # zellij has only the bare binary and its shell completions, and zellij-toolbox
 # brings it in.
 # zellij-toolbox runs a user's zellij in the container of that name: created
-# from fedora-toolbox:latest the first time, with CONTAINER_HOST and a podman
-# connection set, and entered directly after that. zellij is installed in it, and
+# by Toolbx from fedora-toolbox:latest the first time, with CONTAINER_HOST and a
+# podman connection set, and entered directly after that. Older containers, not
+# Toolbx's, are still used. zellij is installed in it, and
 # the host's config copied to it, as the Flatpak shares it. A failed setup is
-# started over. Root's runs on the host. podman and systemctl are stubbed, as the
-# test runs in a container.
+# started over. Root's runs on the host. podman, toolbox and systemctl are
+# stubbed, as the test runs in a container.
 set -euo pipefail
 
 dnf -y -q install zellij-toolbox file shadow-utils util-linux > /dev/null
@@ -41,8 +42,13 @@ cat > "$stub/podman" <<'EOF2'
 case "$1" in
     container) [ -e "$STUB_DIR/exists" ] ;;
     rename) touch "$STUB_DIR/exists" ;;
-    exec) [[ "$*" != *"--user root"* ]] || exit "${STUB_SETUP_RC:-0}" ;;
+    inspect) [ -n "${STUB_OLD:-}" ] && echo /run/podman-init || echo toolbox ;;
 esac
+EOF2
+cat > "$stub/toolbox" <<'EOF2'
+#!/bin/bash
+{ printf '<%s>' toolbox "$@"; echo; } >> "$STUB_DIR/log"
+[ "$1" != run ] || exit "${STUB_SETUP_RC:-0}"
 EOF2
 printf '#!/bin/bash\necho "systemctl $*" >> "$STUB_DIR/log"\n' > "$stub/systemctl"
 chmod 755 "$stub"/*
@@ -64,11 +70,13 @@ grep -q '^<rename>' "$STUB_DIR/log" && fail "the container is used after a faile
 
 echo "== The first start"
 run > /dev/null || fail "the first start failed"
-logged '<create><--name><zellij-toolbox-setup>'
-logged '<registry.fedoraproject.org/fedora-toolbox:latest>'
+logged '<pull><--quiet><registry.fedoraproject.org/fedora-toolbox:latest>'
+logged '<toolbox><--assumeyes><create><--image><registry.fedoraproject.org/fedora-toolbox:latest><zellij-toolbox-setup>'
+logged '<toolbox><run><--container><zellij-toolbox-setup><sudo><sh><-c>'
 logged "<CONTAINER_HOST=unix://$STUB_DIR/podman/podman.sock>"
 logged '[engine.service_destinations.local]'
-logged "<sh><tester><$STUB_DIR/podman/podman.sock>"
+logged '/etc/profile.d/zellij-toolbox.sh'
+logged "<sh><$STUB_DIR/podman/podman.sock>"
 logged 'dnf -y install podman-remote zellij'
 logged 'addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo'
 logged 'systemctl --user enable --now podman.socket'
@@ -79,9 +87,19 @@ logged 'pane_frame_style "full"'
 echo "== Later starts"
 run || fail "a later start failed"
 grep -q '^<create>' "$STUB_DIR/log" && fail "the container was created again"
-logged '<start><zellij-toolbox>'
+logged '<toolbox><run><--container><zellij-toolbox><sudo><sh><-c>'
+logged '<exec><--user><tester>'
+logged 'prompt_default_setup_checked'
 logged '<TERM=foot>'
 logged 'pane_frame_style "full"'
+logged '<attach><a  b>'
+
+echo "== An older container, not Toolbx's"
+run STUB_OLD=1 2> "$WORKDIR/stderr" || fail "a start with an older container failed"
+grep -q 'podman rm -f zellij-toolbox' "$WORKDIR/stderr" || fail "no advice to replace it"
+grep -q '^<toolbox>' "$STUB_DIR/log" && fail "toolbox was used on an older container"
+logged '<start><zellij-toolbox>'
+logged '<exec><--user><root><zellij-toolbox>'
 logged '<attach><a  b>'
 
 echo "== The config the Flatpak passes"

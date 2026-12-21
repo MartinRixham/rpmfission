@@ -165,7 +165,7 @@ rpm-ostree does not allow.
 
 The `zellij` package has only the `zellij` command, which runs on the host, and
 its shell completions.
-`zellij-toolbox` adds a command of that name, which runs zellij in a podman
+`zellij-toolbox` adds a command of that name, which runs zellij in a Toolbx
 container, so its panes are shells in the container:
 
 ```sh
@@ -175,11 +175,19 @@ sudo dnf install zellij-toolbox
 It also has the desktop entry, which runs `zellij-toolbox`, and the system-wide
 config, `/etc/zellij/config.kdl`.
 
-The first start creates the container, also called `zellij-toolbox`, from the
-latest `fedora-toolbox` image, which takes a download. It has the host's prompt
-and name, and shares the home directory, `/tmp` and the network; the rest of
-the host is at `/run/host`. `sudo dnf install` in it needs no password, and has
-this repository enabled.
+The first start creates the container, also called `zellij-toolbox`, with
+`toolbox create` from the latest `fedora-toolbox` image, which takes a
+download. It shares what Toolbx containers share, such as the home directory,
+`/tmp` and the network, and the rest of the host is at `/run/host`. It has the
+host's prompt, and `sudo dnf install` in it needs no password and has this
+repository enabled. A shell in it without zellij:
+
+```sh
+toolbox enter zellij-toolbox
+```
+
+Containers created before 0.46.1-7 are not Toolbx's, so `toolbox enter` cannot
+use them; `zellij-toolbox` still does, and says how to replace them.
 
 zellij is installed in the container, so upgrade it there, with
 `sudo dnf upgrade zellij`, rather than on the host. Each start copies the
@@ -208,7 +216,8 @@ layered on Silverblue:
 flatpak install https://martinrixham.github.io/rpmfission/zellij-toolbox.flatpakref
 ```
 
-It has foot and the font, and needs podman on the host and a Wayland session.
+It has foot and the font, and needs toolbox and podman on the host, and a
+Wayland session.
 Its runtime comes from Flathub. It uses the same container as the package, so
 either one opens the same sessions, and both can be installed. It has the same
 system-wide config, which the host's `/etc/zellij/config.kdl` overrides. It also
