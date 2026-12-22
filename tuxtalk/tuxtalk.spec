@@ -29,7 +29,7 @@
 %global appid io.github.ronb1964.TuxTalk
 
 Name:           tuxtalk
-Version:        0.28.0
+Version:        0.29.0
 Release:        1%{?dist}
 Summary:        Offline voice dictation: hold a key, talk, and your words are typed
 
@@ -210,5 +210,8 @@ fi
 %{_metainfodir}/%{appid}.metainfo.xml
 
 %changelog
+* Tue Dec 22 2026 Martin Rixham - 0.29.0-1
+- Update to 0.29.0
+
 * Sat Dec 19 2026 Martin Rixham - 0.28.0-1
 - Initial package

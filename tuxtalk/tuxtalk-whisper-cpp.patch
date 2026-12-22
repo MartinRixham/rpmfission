@@ -1,5 +1,5 @@
 diff --git a/pyproject.toml b/pyproject.toml
-index 76f60e96..34ca75a9 100644
+index 248dbb0..586d760 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -8,27 +8,13 @@ readme = "README.md"
@@ -36,11 +36,11 @@ index 76f60e96..34ca75a9 100644
  # A small Rust-built wheel (~380 KB) with wheels for every Python we support.
  text2num = "^3.1"
 diff --git a/src/tuxtalk/cuda_helper.py b/src/tuxtalk/cuda_helper.py
-index 6e725510..f04a8561 100644
+index f4e2448..1f667f4 100644
 --- a/src/tuxtalk/cuda_helper.py
 +++ b/src/tuxtalk/cuda_helper.py
-@@ -97,39 +97,9 @@ def _ctranslate2_outside(prefix: str) -> bool:
-     return not os.path.realpath(spec.origin).startswith(os.path.realpath(prefix) + os.sep)
+@@ -100,39 +100,9 @@ def pypis_ctranslate2() -> bool:
+     return "manylinux" in wheel
  
  
 -# ctranslate2_has_cuda's answer, once there is one to keep, and how many of
@@ -55,20 +55,20 @@ index 6e725510..f04a8561 100644
  def ctranslate2_has_cuda() -> bool:
 -    """Whether the speech library can run on CUDA here. Asked of a distro
 -    package's TuxTalk (install type "system"), which may run a CTranslate2
--    the distro built without CUDA, and of a source install whose CTranslate2
--    isn't its own: a venv made with --system-site-packages, as the README's
--    is, keeps the distro's when its version meets the pin. Every other
--    install runs PyPI's, which has CUDA. A clean answer is kept: it can't
--    change while TuxTalk runs. A check with none (a hang at a busy login, a
--    crash) counts as no CUDA that time and is tried once more on the next
--    question, so one slow start doesn't hide a working CUDA for the whole
--    session; a second without one is kept as no CUDA."""
+-    the distro built without CUDA, and of a source install not running
+-    PyPI's: a venv made with --system-site-packages, as the README's is,
+-    keeps the distro's when its version meets the pin, as does pip into
+-    /usr/local. Every other install runs PyPI's. A clean answer is kept, on
+-    disk too until the library changes (kept_answers). A check with none (a
+-    hang at a busy login, a crash) counts as no CUDA, tried once more at the
+-    next question; a second without one is no CUDA for the rest of the run."""
 -    global _cuda_build, _unanswered
 -    if _cuda_build is None:
 -        install_type = installation.get_install_type()
 -        checked = install_type == "system" or (install_type == "source"
--                                               and _ctranslate2_outside(sys.prefix))
--        answer = probe_ctranslate2_cuda() if checked else True
+-                                               and not pypis_ctranslate2())
+-        answer = (kept_answers.remembered("ctranslate2_cuda", _ctranslate2_key(),
+-                                          probe_ctranslate2_cuda) if checked else True)
 -        if answer is None:
 -            _unanswered += 1
 -            if _unanswered < CHECK_TRIES:
@@ -80,9 +80,9 @@ index 6e725510..f04a8561 100644
 +    return False
  
  
- def _has_required_libs(names) -> bool:
+ def _ctranslate2_key() -> list:
 diff --git a/src/tuxtalk/engine.py b/src/tuxtalk/engine.py
-index 71253972..29a1b927 100644
+index b6ea51c..a6e11b9 100644
 --- a/src/tuxtalk/engine.py
 +++ b/src/tuxtalk/engine.py
 @@ -72,8 +72,8 @@ def _transcribe_vulkan(engine, audio_f32, language, limit_to, words_prompt, star
@@ -96,11 +96,7 @@ index 71253972..29a1b927 100644
      # whisper.cpp's no-speech score isn't reliable (0.90 on clear speech,
      # 0.00 on silence, see whisper_vulkan.parse_result), so the voice
      # detector's verdict on the recording stands in for it. With nobody
-@@ -104,11 +104,10 @@ def _transcribe_parakeet(engine, audio_f32, started, languages):
-     alphabets (parakeet_alphabets.py).
-     """
-     from .parakeet_engine import keep_to, steer
--    from .parakeet_gpu import ParakeetGpuModel
+@@ -114,7 +114,7 @@ def _transcribe_parakeet(engine, audio_f32, started, languages):
      steer(engine, live.words)
      keep_to(engine, languages)
      raw = engine.recognize(audio_f32)
@@ -110,7 +106,7 @@ index 71253972..29a1b927 100644
                  f"(Parakeet{where})")
      logger.info(f"Raw transcription (Parakeet): {live.loggable(raw)}")
 diff --git a/src/tuxtalk/file_transcribe.py b/src/tuxtalk/file_transcribe.py
-index ba7db742..dbbe9044 100644
+index 024c642..9569856 100644
 --- a/src/tuxtalk/file_transcribe.py
 +++ b/src/tuxtalk/file_transcribe.py
 @@ -12,8 +12,7 @@ same device, so nothing new is downloaded.
@@ -123,9 +119,9 @@ index ba7db742..dbbe9044 100644
    sound of MP4, MKV and WebM videos all read without anything installed.
  - It is cut into pieces of 16 to 30 seconds, each cut at the quietest moment
    in that stretch, which is nearly always a pause between words. 30 seconds
-@@ -27,6 +26,7 @@ timing work alike for all of them:
+@@ -26,6 +25,7 @@ timing work alike for all of them:
+   subscribe" should stay.
  """
- import os
  import re
 +import subprocess
  from dataclasses import dataclass
@@ -151,9 +147,9 @@ index ba7db742..dbbe9044 100644
 -        audio, damaged = _decode_with_av(path)
 +        audio, damaged = _decode_with_ffmpeg(path)
      except Exception as e:
-         raise NoSound(f"TuxTalk couldn't read the sound in this file ({e})") from e
-     if audio is None or len(audio) == 0:
-@@ -87,53 +87,23 @@ def decode(path) -> Sound:
+         raise NoSound(tr("TuxTalk couldn't read the sound in this file ({error})").format(
+             error=e)) from e
+@@ -88,72 +88,23 @@ def decode(path) -> Sound:
      return Sound(np.asarray(audio, dtype=np.float32), damaged)
  
  
@@ -167,7 +163,8 @@ index ba7db742..dbbe9044 100644
 -    import av
 -    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
 -    chunks, damaged = [], 0
--    last_end, skipped = None, False     # where the last good frame ended, in seconds
+-    last_end = None         # where the last good frame ended, in seconds
+-    lost = None             # the damaged packets' length since, in seconds, when known
 -
 -    def add(frames):
 -        for frame in frames:
@@ -182,12 +179,13 @@ index ba7db742..dbbe9044 100644
 -            try:
 -                frames = packet.decode()
 -            except av.error.InvalidDataError:
--                damaged, skipped = damaged + 1, True
+-                damaged += 1
+-                lost = (lost or 0.0) + _length(packet)
 -                continue
 -            for frame in frames:
--                if skipped:
--                    chunks.append(_silence_since(last_end, frame))
--                    skipped = False
+-                if lost is not None:
+-                    chunks.append(_silence_since(last_end, frame, lost))
+-                    lost = None
 -                if frame.time is not None:
 -                    last_end = frame.time + frame.samples / frame.sample_rate
 -                add(resampler.resample(frame))
@@ -197,13 +195,30 @@ index ba7db742..dbbe9044 100644
 -    return np.concatenate(chunks).astype(np.float32) / 32768.0, damaged
 -
 -
--def _silence_since(last_end, frame):
+-# The longest damaged stretch filled with silence where the packets don't
+-# say how long they were: a time past it is the damage itself (a day's jump
+-# asked for gigabytes of silence).
+-MAX_DAMAGED_S = 600.0
+-
+-
+-def _length(packet) -> float:
+-    """How long *packet* plays, in seconds; MAX_DAMAGED_S where it doesn't say."""
+-    duration, time_base = getattr(packet, "duration", None), getattr(packet, "time_base", None)
+-    return float(duration * time_base) if duration and time_base else MAX_DAMAGED_S
+-
+-
+-def _silence_since(last_end, frame, lost: float):
 -    """The silence that stands in for the damaged sound between *last_end*
 -    (seconds) and *frame*'s start, as 16 kHz samples; none where the file
--    gives no times."""
+-    gives no times, or a gap longer than the damaged packets, *lost*
+-    seconds of them, could have been (a second's margin)."""
 -    if last_end is None or frame.time is None or frame.time <= last_end:
 -        return np.zeros(0, dtype=np.int16)
--    return np.zeros(int(round((frame.time - last_end) * SAMPLE_RATE)), dtype=np.int16)
+-    gap = frame.time - last_end
+-    if gap > min(lost, MAX_DAMAGED_S) + 1:
+-        logger.warning(f"A damaged bit of the file says it skips {gap:.0f} s; none added")
+-        return np.zeros(0, dtype=np.int16)
+-    return np.zeros(int(round(gap * SAMPLE_RATE)), dtype=np.int16)
 +def _decode_with_ffmpeg(path):
 +    """(the first sound track of *path* as 16 kHz mono float32, read with the
 +    ffmpeg command; how many packets were skipped). ffmpeg skips a packet
@@ -224,7 +239,7 @@ index ba7db742..dbbe9044 100644
  
  
  # --- the engine ---------------------------------------------------------------------------
-@@ -243,21 +213,7 @@ def load_engine(cfg):
+@@ -265,19 +216,7 @@ def load_engine(cfg):
  
      if not is_model_cached_fast(name):
          raise NotDownloaded(missing)
@@ -236,37 +251,38 @@ index ba7db742..dbbe9044 100644
 -                model = whisper_model(name, device="cuda", compute_type="float16",
 -                                      device_index=cuda_index(cfg.graphics_card),
 -                                      local_files_only=True)
--                return FileEngine(model, "whisper", f"{title} on the graphics card (CUDA)",
--                                  **common)
+-                return FileEngine(model, "whisper", on_card + " (CUDA)", **common)
 -        except Exception as e:
 -            logger.warning(f"File transcription: CUDA not used ({e}); using the processor")
--    model = whisper_model(name, device="cpu", compute_type="int8",
--                          cpu_threads=os.cpu_count() or 4, local_files_only=True)
--    return FileEngine(model, "whisper", f"{title} on the processor", **common)
-+    return FileEngine(whisper_model(name), "vulkan", f"{title} on the processor", **common)
+-    model = whisper_model(name, device="cpu", compute_type="int8", local_files_only=True)
+-    return FileEngine(model, "whisper", on_processor, **common)
++    return FileEngine(whisper_model(name), "vulkan", on_processor, **common)
  
  
  # --- transcribing ---------------------------------------------------------------------------
 diff --git a/src/tuxtalk/model_helper.py b/src/tuxtalk/model_helper.py
-index 8b789555..f6598c82 100644
+index db3a0cd..ba569a7 100644
 --- a/src/tuxtalk/model_helper.py
 +++ b/src/tuxtalk/model_helper.py
-@@ -8,6 +8,7 @@ from .message_box import show_message
- from .hub_pins import SHA256 as _HUB_SHA256, revision as _revision
+@@ -11,7 +11,7 @@ from .hub_pins import SHA256 as _HUB_SHA256, revision as _revision
+ from .i18n import tr
  from .logger import setup_logger
  from .recommend import model_title
+-from .processor_cores import physical_cores
 +from .whisper_vulkan import MODEL_FILES as _MODEL_FILES, model_path as _model_path, model_repo
  from .parakeet_engine import (
      PARAKEET_MODEL, cached_model_dir as _parakeet_cached_dir,
      is_parakeet, load_parakeet_model,
-@@ -70,11 +71,10 @@ def load_model(model_name, device="cpu", compute_type="int8", device_index=0):
-                          device_index=device_index, cpu_threads=os.cpu_count() or 4)
+@@ -74,13 +74,10 @@ def load_model(model_name, device="cpu", compute_type="int8", device_index=0):
+                          device_index=device_index)
  
  
 -def whisper_model(model_name, **options):
 -    """faster-whisper's WhisperModel for *model_name*, from the commit
--    TuxTalk downloads it at (hub_pins), with *options*."""
+-    TuxTalk downloads it at (hub_pins), with *options*. On the processor it
+-    runs a thread per core (processor_cores)."""
 -    from faster_whisper import WhisperModel
+-    options.setdefault("cpu_threads", physical_cores())
 -    return WhisperModel(model_name, revision=_revision(MODEL_REPOS.get(model_name)), **options)
 +def whisper_model(model_name, **_options):
 +    """whisper.cpp running *model_name* on the processor."""
@@ -275,7 +291,7 @@ index 8b789555..f6598c82 100644
  
  
  # Hugging Face repository for each Whisper model. Parakeet comes from
-@@ -88,16 +88,8 @@ MODEL_REPOS = {
+@@ -94,16 +91,8 @@ MODEL_REPOS = {
  }
  
  
@@ -294,13 +310,12 @@ index 8b789555..f6598c82 100644
  
  
  def out_of_memory(error) -> bool:
-@@ -132,21 +124,7 @@ def is_model_cached_fast(model_name):
+@@ -138,20 +127,7 @@ def is_model_cached_fast(model_name):
      cancelled partway reports False. Safe to call on every Apply/OK click."""
      if is_parakeet(model_name):
          return _parakeet_cached_dir() is not None
--    from .download_utils import cached_hub_snapshot, check_owed
 -    repo_id = MODEL_REPOS.get(model_name)
--    snapshot_path = cached_hub_snapshot(repo_id) if repo_id else None
+-    snapshot_path = download_utils.cached_hub_snapshot(repo_id) if repo_id else None
 -    if snapshot_path is None:
 -        return False
 -    # Offline, snapshot_download does not check completeness: it returns a
@@ -310,14 +325,14 @@ index 8b789555..f6598c82 100644
 -    # unless the check of their checksum is still owed.
 -    def has(name):
 -        return (os.path.isfile(os.path.join(snapshot_path, name))
--                and not check_owed(repo_id, name))
+-                and not download_utils.check_owed(repo_id, name))
 -    return (all(map(has, ESSENTIAL_MODEL_FILES)) and any(map(has, VOCABULARY_FILES))
 -            and (model_name != "large-v3" or has(PREPROCESSOR_FILE)))
 +    return _model_path(model_name) is not None
  
  
  def _failure_text(error):
-@@ -428,6 +406,8 @@ def make_model_download_func(model_name, repo_id=None, only_files=None, force=Fa
+@@ -465,6 +441,8 @@ def make_model_download_func(model_name, repo_id=None, only_files=None, force=Fa
      if is_parakeet(model_name) and repo_id is None:
          from . import parakeet_ultra
          return parakeet_ultra.make_download_func("cpu")
@@ -327,10 +342,10 @@ index 8b789555..f6598c82 100644
      def download_func(progress_callback, cancel_event):
          """Download model files to HF cache only. Returns True on success."""
 diff --git a/src/tuxtalk/parakeet_engine.py b/src/tuxtalk/parakeet_engine.py
-index 733b7356..298f0fa7 100644
+index 04a5c66..2a97ad2 100644
 --- a/src/tuxtalk/parakeet_engine.py
 +++ b/src/tuxtalk/parakeet_engine.py
-@@ -103,23 +103,10 @@ def effective_device(model_name, device) -> str:
+@@ -104,23 +104,10 @@ def effective_device(model_name, device) -> str:
  
  
  def cached_model_dir():
@@ -358,7 +373,7 @@ index 733b7356..298f0fa7 100644
  
  
  class ParakeetModel:
-@@ -244,8 +231,7 @@ def load_parakeet_model():
+@@ -262,8 +249,7 @@ def load_parakeet_model():
      Raises FileNotFoundError if it has not been downloaded, so the caller can
      offer the download instead of failing mysteriously inside onnx-asr.
      """
@@ -371,10 +386,10 @@ index 733b7356..298f0fa7 100644
 +    from .parakeet_gpu import ParakeetGpuModel
 +    return ParakeetGpuModel(None)
 diff --git a/src/tuxtalk/parakeet_gpu.py b/src/tuxtalk/parakeet_gpu.py
-index f7ce228f..53f04d7a 100644
+index 95575a7..428f423 100644
 --- a/src/tuxtalk/parakeet_gpu.py
 +++ b/src/tuxtalk/parakeet_gpu.py
-@@ -51,7 +51,8 @@ MIN_PIECE_S = 60
+@@ -53,7 +53,8 @@ MIN_PIECE_S = 60
  
  
  class ParakeetGpuModel:
@@ -384,7 +399,7 @@ index f7ce228f..53f04d7a 100644
  
      Offers recognize(), like the processor's ParakeetModel, so the dictation
      code treats the two the same."""
-@@ -87,9 +88,11 @@ class ParakeetGpuModel:
+@@ -89,9 +90,11 @@ class ParakeetGpuModel:
          and the update after it removes the build the helper started from."""
          from . import whisper_vulkan as wv
          model = wv.model_path(PARAKEET_MODEL)
@@ -398,7 +413,7 @@ index f7ce228f..53f04d7a 100644
          return engine_process.parent_death_command(command)[0]     # its own environment
  
      def _start(self):
-@@ -260,6 +263,9 @@ class ParakeetGpuModel:
+@@ -262,6 +265,9 @@ class ParakeetGpuModel:
                      except Exception as e:
                          logger.warning(f"Parakeet on the graphics chip failed (try {attempt}): {e}")
                          self._stop()
@@ -409,7 +424,7 @@ index f7ce228f..53f04d7a 100644
                  # driver. Use the processor for the rest of this session.
                  try:
 diff --git a/src/tuxtalk/parakeet_gpu_worker.py b/src/tuxtalk/parakeet_gpu_worker.py
-index e1b988ce..c4d5cd6f 100644
+index e1b988c..c4d5cd6 100644
 --- a/src/tuxtalk/parakeet_gpu_worker.py
 +++ b/src/tuxtalk/parakeet_gpu_worker.py
 @@ -197,7 +197,7 @@ def load_engine(engine_dir, model, device, threads):
@@ -432,10 +447,10 @@ index e1b988ce..c4d5cd6f 100644
      except Exception as e:
          write_reply(out, {"error": str(e)})
 diff --git a/src/tuxtalk/parakeet_ultra.py b/src/tuxtalk/parakeet_ultra.py
-index 1c4549d3..5e0b73ed 100644
+index 9489da6..bb7babc 100644
 --- a/src/tuxtalk/parakeet_ultra.py
 +++ b/src/tuxtalk/parakeet_ultra.py
-@@ -58,11 +58,10 @@ def _path(name):
+@@ -59,11 +59,10 @@ def _path(name):
  
  
  def missing(device):
@@ -451,32 +466,23 @@ index 1c4549d3..5e0b73ed 100644
  
  def cpu_dir():
 diff --git a/src/tuxtalk/recommend.py b/src/tuxtalk/recommend.py
-index e6ed90b9..0f7602a3 100644
+index 94a0a83..4476ad7 100644
 --- a/src/tuxtalk/recommend.py
 +++ b/src/tuxtalk/recommend.py
-@@ -63,7 +63,7 @@ _DOWNLOAD = {
-     (PARAKEET, "vulkan"): "About 700 MB",
-     (PARAKEET, "cpu"): "About 670 MB",
-     ("small", "vulkan"): "About 290 MB",
--    ("small", "cpu"): "About 490 MB",
-+    ("small", "cpu"): "About 260 MB",
-     ("large-v3", "vulkan"): "About 1.1 GB",
+@@ -69,7 +69,7 @@ _DOWNLOAD = {
+     (PARAKEET, "vulkan"): "700 MB",
+     (PARAKEET, "cpu"): "670 MB",
+     ("small", "vulkan"): "290 MB",
+-    ("small", "cpu"): "490 MB",
++    ("small", "cpu"): "260 MB",
+     ("large-v3", "vulkan"): "1.1 GB",
  }
  
-@@ -271,7 +271,7 @@ def option_states(language, hw, use_gpu=None):
-                     "The most accurate for English and 24 European languages. "
-                     "Fast even without a graphics card.",
-                     parakeet_ok, "" if parakeet_ok else f"Doesn't understand {name}."),
--        OptionState("small", "Whisper Small", "about 290 MB" if gpu else "about 490 MB",
-+        OptionState("small", "Whisper Small", "about 290 MB" if gpu else "about 260 MB",
-                     "Knows 99 languages. A good choice on an older or slower computer.",
-                     True, ""),
-         OptionState("large-v3", "Whisper Large-v3", "about 1.1 GB",
 diff --git a/src/tuxtalk/whisper_vulkan.py b/src/tuxtalk/whisper_vulkan.py
-index 0b9fc879..548acb45 100644
+index 68330b2..c7aab8c 100644
 --- a/src/tuxtalk/whisper_vulkan.py
 +++ b/src/tuxtalk/whisper_vulkan.py
-@@ -136,7 +136,10 @@ def is_offered() -> bool:
+@@ -138,7 +138,10 @@ def is_offered() -> bool:
      """Show "Vulkan (any GPU)" as a device choice? Any AMD, Intel or NVIDIA
      chip with a Vulkan driver (NVIDIA's own driver includes one)."""
      vendors = graphics_vendors()
@@ -488,7 +494,7 @@ index 0b9fc879..548acb45 100644
  
  
  # --- Where things live ---------------------------------------------------------
-@@ -157,25 +160,13 @@ def _engines_root():
+@@ -159,25 +162,13 @@ def _engines_root():
  
  
  def _engine_dir():
@@ -518,7 +524,7 @@ index 0b9fc879..548acb45 100644
  
  
  def engine_dir():
-@@ -596,18 +587,14 @@ def language_scores(reply):
+@@ -600,18 +591,14 @@ def language_scores(reply):
  
  
  def _kill_orphaned_servers():
@@ -530,7 +536,7 @@ index 0b9fc879..548acb45 100644
 -        engine_process.kill_orphans(engine_process.processes_of(server),
 -                                    engine_process.is_talktype_process, "graphics engine")
 +    """Kill whisper-servers an earlier run left behind."""
-+    engine_process.kill_orphans(engine_process.processes_of(_binary("whisper-server")),
++    engine_process.kill_orphans(engine_process.processes_of(os.path.join(engine_dir(), "whisper-server")),
 +                                engine_process.is_talktype_process, "speech engine")
  
  
@@ -541,7 +547,7 @@ index 0b9fc879..548acb45 100644
  
      def __init__(self, model_name, device_index, threads=None):
          """Start whisper-server for *model_name* on graphics card
-@@ -654,7 +641,8 @@ class VulkanWhisperModel:
+@@ -658,7 +645,8 @@ class VulkanWhisperModel:
              [server, "-m", model_path(self.model_name),
               "--host", "127.0.0.1", "--port", str(self._port),
               "--request-path", self._path,
