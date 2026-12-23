@@ -6,7 +6,7 @@
 Name:           zellij-toolbox
 # Its own, not zellij's. It was a subpackage of zellij up to 0.46.1-9.
 Version:        1.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Zellij in a Toolbx container, with a desktop entry
 
 License:        MIT
@@ -79,6 +79,9 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Wed Dec 23 2026 Martin Rixham <martin.rixham@gmail.com> - 1.0-2
+- Have fedora as the host in the container's prompt, rather than toolbx
+
 * Wed Dec 23 2026 Martin Rixham <martin.rixham@gmail.com> - 1.0-1
 - Split out of zellij, whose changelog has the changes up to 0.46.1-9, with a
   version of its own

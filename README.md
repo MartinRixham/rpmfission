@@ -181,8 +181,8 @@ The first start creates the container, also called `zellij-toolbox`, with
 `toolbox create` from the latest `fedora-toolbox` image, which takes a
 download. It shares what Toolbx containers share, such as the home directory,
 `/tmp` and the network, and the rest of the host is at `/run/host`. It has the
-host's prompt, and `sudo dnf install` in it needs no password and has this
-repository enabled. A shell in it without zellij:
+host's prompt, with `fedora` as the host, and `sudo dnf install` in it needs no
+password and has this repository enabled. A shell in it without zellij:
 
 ```sh
 toolbox enter zellij-toolbox

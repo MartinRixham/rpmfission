@@ -97,7 +97,8 @@ fi
 # bash-color-prompt.sh, which sorts before it. This sorts after it, and has
 # bash-color-prompt set its prompt again, or else leaves bash'"'"'s default. Both
 # Toolbx'"'"'s prompt and, if $container is set, bash-color-prompt'"'"'s start with
-# a ⬢, which neither does here.
+# a ⬢, which neither does here. The host in the prompt is fedora, as Toolbx names
+# every container toolbx; only the prompt is changed, not the hostname.
 {
     printf "export CONTAINER_HOST=\"unix://%s\"\n" "$3"
     printf "export TERMINFO_DIRS=%s\n" "'"$terminfo"'"
@@ -109,6 +110,8 @@ if [ -n "${BASH_VERSION:-}" ]; then
     if [ "$(type -t prompt_default_setup_checked)" = function ]; then
         container= prompt_default_setup_checked
     fi
+    [ -z "${PS1:-}" ] || PS1=${PS1//\\h/fedora}
+    [ -z "${PROMPT_USERHOST:-}" ] || PROMPT_USERHOST=${PROMPT_USERHOST//\\h/fedora}
 fi
 EOF
 } > /etc/profile.d/zellij-toolbox.sh
