@@ -1,0 +1,15 @@
+# The packages whose publication for x86_64 rebuilds the Silverblue image, one
+# per line. Read by .github/workflows/build.yml.
+
+# Held by the image (install.sh)
+ffmpeg
+ffmpeg8
+x264
+x265
+rpmfission-image-trust
+
+# Layered on it by its test (test.sh), so that the image follows a new
+# mesa-freeworld the same day
+intel-media-driver
+mesa-freeworld
+video-drivers

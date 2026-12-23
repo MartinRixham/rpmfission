@@ -3,8 +3,11 @@
 #
 #   publish-flatpak.sh <dir-of-bundles>
 #
-# The directory holds a *.flatpak bundle per architecture, as flatpak.yml
-# builds them. An architecture without one keeps its published build.
+# The directory holds a *.flatpak bundle per app and architecture, as
+# flatpak.yml builds them. One without a bundle keeps its published build.
+#
+# The apps are those with a manifest in the checkout, <package>/flatpak/<app>.yml,
+# next to which <app>.metainfo.xml gives the app's name.
 #
 # Environment: REPO_URL, REPO_NAME, and GPG_KEY (fingerprint of a secret key in
 # the gpg keyring, without a passphrase), which signs the commits and summary.
@@ -12,7 +15,7 @@
 #
 #   <REPO_URL>/flatpak/                    the repository
 #   <REPO_URL>/<REPO_NAME>.flatpakrepo     adds it as a remote
-#   <REPO_URL>/zellij-toolbox.flatpakref   installs the app
+#   <REPO_URL>/<package>.flatpakref        installs the package's app
 #
 # gh-pages is rewritten as a single commit, as publish.sh does, which keeps
 # what it finds there: the two must not run at once (the publish concurrency
@@ -21,7 +24,7 @@ set -euo pipefail
 
 bundles=$(realpath "$1")
 : "${REPO_URL:?}" "${REPO_NAME:?}" "${GPG_KEY:?}"
-app=io.github.martinrixham.ZellijToolbox
+root=$(realpath "$(dirname "$0")/../..")
 branch=stable
 
 shopt -s nullglob
@@ -62,9 +65,19 @@ Url=$REPO_URL/flatpak/
 DefaultBranch=$branch
 GPGKey=$key
 EOF
-cat > "$site/zellij-toolbox.flatpakref" <<EOF
+for manifest in "$root"/*/flatpak/*.yml; do
+    app=$(basename "$manifest" .yml)
+    package=$(basename "$(dirname "$(dirname "$manifest")")")
+    # An app whose first build failed is not in the repository
+    [ -d "$repo/refs/heads/app/$app" ] || continue
+    title=$(sed -nE 's|^  <name>(.*)</name>$|\1|p' "${manifest%.yml}.metainfo.xml")
+    if [ -z "$title" ]; then
+        echo "::error::${manifest%.yml}.metainfo.xml has no name"
+        exit 1
+    fi
+    cat > "$site/$package.flatpakref" <<EOF
 [Flatpak Ref]
-Title=Zellij Toolbox
+Title=$title
 Name=$app
 Branch=$branch
 Url=$REPO_URL/flatpak/
@@ -73,6 +86,7 @@ RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
 IsRuntime=false
 GPGKey=$key
 EOF
+done
 echo "The Flatpak repository is $(du -sh "$repo" | cut -f1), in $(find "$repo" -type f | wc -l) files"
 [ -z "${SITE_ONLY:-}" ] || exit 0
 

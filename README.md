@@ -372,6 +372,10 @@ without changes:
   `rpmdevtools` and `rpm-build` are installed for every package; the SRPM
   build installs these as well, where they are missing. A malformed line fails
   the build.
+- `<name>/flatpak/<app>.yml`: an optional Flatpak manifest, on the `stable`
+  branch, with the app's `<app>.metainfo.xml` and a `test.sh` that is given the
+  built bundle. It is published as `<name>.flatpakref`, so a package can have
+  one.
 - `.copr/Makefile`: the entry point for COPR's **make_srpm** source method.
   It calls `.copr/srpm.sh`, which installs the spec's
   `rpmfission-srpm-requires`, downloads sources with `spectool`, checks them
@@ -456,8 +460,7 @@ through `qemu-user-static`, but slowly.
 - The Silverblue image (`silverblue/`, built by
   `.github/workflows/build-image.yml`) is rebuilt for each release in
   `FEDORA_RELEASES`, on x86_64: every night by the update workflow, after a
-  publish of `ffmpeg`, `x264`, `x265`, `mesa-freeworld`, `intel-media-driver`,
-  `video-drivers` or `rpmfission-image-trust`, and on a change to `silverblue/`. `silverblue/test.sh`
+  publish of a package that `silverblue/rebuild-packages` lists, and on a change to `silverblue/`. `silverblue/test.sh`
   checks that `ffmpeg` replaced Fedora's and that the `video-drivers-*`
   packages install with every package of the image locked at its version, as
   rpm-ostree layers them. Only `main` pushes, and only an image that passed,
@@ -469,8 +472,9 @@ through `qemu-user-static`, but slowly.
   publish job's concurrency group, as both rewrite `gh-pages`. To build and test it
   locally:
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
-- The Flatpak of `zellij-toolbox` (`zellij-toolbox/flatpak/`, built by
-  `.github/workflows/flatpak.yml`) is built when `zellij-toolbox/` changes.
+- A package's Flatpak (`<name>/flatpak/`, built by
+  `.github/workflows/flatpak.yml`) is built when the package's directory
+  changes. `zellij-toolbox` has the only one.
   `zellij-toolbox/flatpak/test.sh` installs it and runs its launcher on a terminal with
   podman stubbed, checking that resizes reach podman, which `flatpak-spawn` does
   not pass on itself. It cannot test foot's window. Only `main` publishes

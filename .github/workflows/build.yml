@@ -40,7 +40,7 @@ jobs:
       builds-stage3: ${{ steps.builds.outputs.builds-stage3 }}
       tests: ${{ steps.builds.outputs.tests }}
       image: ${{ steps.builds.outputs.image }}
-      flatpak: ${{ steps.builds.outputs.flatpak }}
+      flatpaks: ${{ steps.builds.outputs.flatpaks }}
     steps:
       # git before checkout, or it downloads the tree without history
       - name: Install tools
@@ -201,30 +201,36 @@ jobs:
 
           # Whether to rebuild the Silverblue image (see build-image.yml):
           # when silverblue/ changes (only built and tested, off main), or
-          # main builds a package for x86_64 that the image holds (ffmpeg
-          # and its x264 and x265, and rpmfission-image-trust) or that its test layers on it (the video
-          # drivers and theirs), so that the image follows a new
-          # mesa-freeworld the same day
+          # main builds a package for x86_64 that silverblue/rebuild-packages
+          # lists
           image=false
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] ||
              { [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
                git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^silverblue/'; }; then
             image=true
           fi
-          if [ "$GITHUB_REF" = refs/heads/main ] && jq -e 'any(.[];
-              (.chroot | endswith("-x86_64")) and
-              (.package | test("^(ffmpeg8?|x26[45]|mesa-freeworld|intel-media-driver|video-drivers|rpmfission-image-trust)$")))' \
-              <<< "$builds" > /dev/null; then
+          rebuild_packages=$(sed -E 's/#.*//; s/[[:space:]]+//g; /^$/d' silverblue/rebuild-packages |
+            jq -Rnc '[inputs]')
+          if [ "$GITHUB_REF" = refs/heads/main ] &&
+             jq -e --argjson packages "$rebuild_packages" 'any(.[];
+               (.chroot | endswith("-x86_64")) and
+               (.package | IN($packages[])))' <<< "$builds" > /dev/null; then
             image=true
           fi
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
-          # Whether to build the Flatpak of zellij-toolbox (see flatpak.yml)
-          flatpak=false
-          if tr ' ' '\n' <<< "$selected" | grep -xF zellij-toolbox > /dev/null; then
-            flatpak=true
-          fi
-          echo "flatpak=$flatpak" >> "$GITHUB_OUTPUT"
+          # The Flatpaks of the selected packages (see flatpak.yml), each
+          # <package>/flatpak/<app>.yml
+          flatpaks=$(
+            for package in $selected; do
+              for manifest in "$package"/flatpak/*.yml; do
+                [ -f "$manifest" ] || continue
+                jq -nc --arg package "$package" --arg app "$(basename "$manifest" .yml)" \
+                  '{package: $package, app: $app}'
+              done
+            done | jq -sc .
+          )
+          echo "flatpaks=$flatpaks" >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -398,10 +404,12 @@ jobs:
   # Alongside the RPM builds, as it uses none of their RPMs
   flatpak:
     needs: plan
-    if: needs.plan.outputs.flatpak == 'true'
+    if: needs.plan.outputs.flatpaks != '[]'
     uses: ./.github/workflows/flatpak.yml
+    with:
+      flatpaks: ${{ needs.plan.outputs.flatpaks }}
 
-  # Publishes the architectures that built, even if the other failed, with
+  # Publishes the Flatpaks that built, even if others failed, with
   # .github/scripts/publish-flatpak.sh. After the other jobs that rewrite
   # gh-pages, whatever became of them: their concurrency group keeps only one
   # job waiting, and cancels any other
