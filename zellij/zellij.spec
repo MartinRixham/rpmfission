@@ -9,7 +9,7 @@
 
 Name:           zellij
 Version:        0.46.1
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -154,6 +154,9 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Wed Dec 23 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-9
+- Leave the ⬢ out of the prompt in "toolbox enter zellij-toolbox" too
+
 * Mon Dec 21 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-8
 - Do not require zellij in zellij-toolbox, which installs it in the container
 

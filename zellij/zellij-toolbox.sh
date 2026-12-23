@@ -90,13 +90,20 @@ fi
 # For shells that zellij-toolbox does not start, such as "toolbox enter". In a
 # Toolbx container, toolbox.sh from the host sets a prompt of its own, after
 # bash-color-prompt.sh, which sorts before it. This sorts after it, and has
-# bash-color-prompt set its prompt again, which it does over Toolbx'"'"'s.
+# bash-color-prompt set its prompt again, or else leaves bash'"'"'s default. Both
+# Toolbx'"'"'s prompt and, if $container is set, bash-color-prompt'"'"'s start with
+# a ⬢, which neither does here.
 {
     printf "export CONTAINER_HOST=\"unix://%s\"\n" "$3"
     printf "export TERMINFO_DIRS=%s\n" "'"$terminfo"'"
     cat <<\EOF
-if [ -n "${BASH_VERSION:-}" ] && [ "$(type -t prompt_default_setup_checked)" = function ]; then
-    prompt_default_setup_checked
+if [ -n "${BASH_VERSION:-}" ]; then
+    case "${PS1:-}" in
+        *⬢*) PS1="[\u@\h \W]\\$ " ;;
+    esac
+    if [ "$(type -t prompt_default_setup_checked)" = function ]; then
+        container= prompt_default_setup_checked
+    fi
 fi
 EOF
 } > /etc/profile.d/zellij-toolbox.sh
