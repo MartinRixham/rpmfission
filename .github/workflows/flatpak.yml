@@ -1,8 +1,8 @@
 name: Build Flatpak
 
-# Builds and tests the zellij-toolbox Flatpak (zellij/flatpak/) for each
+# Builds and tests the zellij-toolbox Flatpak (zellij-toolbox/flatpak/) for each
 # architecture, and uploads the bundles as artifacts. Called by build.yml when
-# zellij/ changes, whose flatpak-publish job publishes them on main.
+# zellij-toolbox/ changes, whose flatpak-publish job publishes them on main.
 
 on:
   workflow_call:
@@ -33,8 +33,8 @@ jobs:
           flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           for delay in 30 90 0; do
             flatpak-builder --install-deps-from=flathub --install-deps-only build \
-              zellij/flatpak/$APP.yml &&
-              flatpak-builder --force-clean --download-only build zellij/flatpak/$APP.yml &&
+              zellij-toolbox/flatpak/$APP.yml &&
+              flatpak-builder --force-clean --download-only build zellij-toolbox/flatpak/$APP.yml &&
               exit 0
             [ $delay -gt 0 ] || exit 1
             echo "::warning::Download failed; retrying in $delay seconds"
@@ -44,12 +44,12 @@ jobs:
       - name: Build
         run: |
           flatpak-builder --force-clean --disable-download --disable-rofiles-fuse \
-            --repo=repo build zellij/flatpak/$APP.yml
+            --repo=repo build zellij-toolbox/flatpak/$APP.yml
           mkdir bundle
           flatpak build-bundle repo bundle/$APP-${{ matrix.arch }}.flatpak $APP stable
 
       - name: Test
-        run: zellij/flatpak/test.sh bundle/$APP-${{ matrix.arch }}.flatpak
+        run: zellij-toolbox/flatpak/test.sh bundle/$APP-${{ matrix.arch }}.flatpak
 
       - uses: ./.github/actions/upload-artifact-retry
         with:

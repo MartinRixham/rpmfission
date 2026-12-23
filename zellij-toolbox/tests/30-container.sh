@@ -1,6 +1,6 @@
 #!/bin/bash
-# zellij has only the bare binary and its shell completions. zellij-toolbox does
-# not bring it in, as it installs it in the container; root's runs the host's.
+# zellij-toolbox does not bring in zellij, as it installs it in the container;
+# root's runs the host's, or says that it is not there.
 # zellij-toolbox runs a user's zellij in the container of that name: created
 # by Toolbx from fedora-toolbox:latest the first time, with CONTAINER_HOST and a
 # podman connection set, and entered directly after that. Older containers, not
@@ -10,7 +10,7 @@
 # stubbed, as the test runs in a container.
 set -euo pipefail
 
-dnf -y -q install zellij zellij-toolbox file shadow-utils util-linux > /dev/null
+dnf -y -q install zellij-toolbox shadow-utils util-linux > /dev/null
 
 status=0
 fail() {
@@ -18,12 +18,13 @@ fail() {
     status=1
 }
 
-echo "== zellij has only the binary and its completions"
-extra=$(rpm -ql zellij | grep -vE '^/usr/(bin/zellij$|share/(doc|licenses)/zellij(/|$)|share/(bash-completion|fish|zsh)/|lib/\.build-id(/|$))' || true)
-[ -z "$extra" ] || fail "zellij also has: $extra"
-
 echo "== Root, and in a container: run directly"
-file -bL /usr/bin/zellij | grep -q ELF || fail "the zellij command is not the bare binary"
+rpm -q zellij > /dev/null && fail "zellij-toolbox brings in zellij"
+rc=0
+zellij-toolbox --version 2> "$WORKDIR/stderr" || rc=$?
+[ "$rc" -eq 1 ] || fail "exit $rc, not 1, without zellij"
+grep -q 'dnf install zellij' "$WORKDIR/stderr" || fail "no advice to install zellij"
+dnf -y -q install zellij > /dev/null
 zellij-toolbox --version | grep -q '^zellij ' || fail "zellij does not run directly"
 
 # The test container stands in for the host

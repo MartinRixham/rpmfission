@@ -221,7 +221,7 @@ jobs:
 
           # Whether to build the Flatpak of zellij-toolbox (see flatpak.yml)
           flatpak=false
-          if grep -qw zellij <<< "$selected"; then
+          if tr ' ' '\n' <<< "$selected" | grep -xF zellij-toolbox > /dev/null; then
             flatpak=true
           fi
           echo "flatpak=$flatpak" >> "$GITHUB_OUTPUT"

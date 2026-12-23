@@ -25,6 +25,11 @@ image=registry.fedoraproject.org/fedora-toolbox:latest
 # Rootless podman is the user's: root, and shells already in a container, run
 # zellij where they are
 if [ "$EUID" -eq 0 ] || [ -e /run/.containerenv ]; then
+    if [ ! -x /usr/bin/zellij ]; then
+        echo "zellij-toolbox: root, and shells in a container, need the zellij" \
+            "package installed where they are: dnf install zellij" >&2
+        exit 1
+    fi
     exec /usr/bin/zellij "$@"
 fi
 

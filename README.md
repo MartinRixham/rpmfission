@@ -66,7 +66,8 @@ which Fedora builds for x86_64 only.
 | [x264](x264/x264.spec) | https://code.videolan.org/videolan/x264 |
 | [x265](x265/x265.spec) | https://bitbucket.org/multicoreware/x265_git |
 | [yazi](yazi/yazi.spec) | https://github.com/sxyazi/yazi |
-| [zellij](zellij/zellij.spec) (with `zellij-toolbox`, which runs it in a container) | https://github.com/zellij-org/zellij |
+| [zellij](zellij/zellij.spec) | https://github.com/zellij-org/zellij |
+| [zellij-toolbox](zellij-toolbox/zellij-toolbox.spec) (runs `zellij` in a container) | (this repository) |
 
 ### FFmpeg and hardware video acceleration
 
@@ -206,7 +207,8 @@ it with a new one, which ends the sessions running in it:
 podman rm -f zellij-toolbox
 ```
 
-Run by root, or in a container, `zellij-toolbox` runs zellij directly.
+Run by root, or in a container, `zellij-toolbox` runs zellij directly, which
+needs the `zellij` package there.
 
 #### As a Flatpak
 
@@ -467,9 +469,9 @@ through `qemu-user-static`, but slowly.
   publish job's concurrency group, as both rewrite `gh-pages`. To build and test it
   locally:
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
-- The Flatpak of `zellij-toolbox` (`zellij/flatpak/`, built by
-  `.github/workflows/flatpak.yml`) is built when `zellij/` changes.
-  `zellij/flatpak/test.sh` installs it and runs its launcher on a terminal with
+- The Flatpak of `zellij-toolbox` (`zellij-toolbox/flatpak/`, built by
+  `.github/workflows/flatpak.yml`) is built when `zellij-toolbox/` changes.
+  `zellij-toolbox/flatpak/test.sh` installs it and runs its launcher on a terminal with
   podman stubbed, checking that resizes reach podman, which `flatpak-spawn` does
   not pass on itself. It cannot test foot's window. Only `main` publishes
   (`.github/scripts/publish-flatpak.sh`), to a Flatpak repository in `flatpak/`
@@ -494,8 +496,9 @@ along with their checksums, and its `nftables_version` to that of
 packages, but for nftables, which Fedora does not package. Keep x264 and x265 at RPM Fusion's sonames
 while their packages, which link them, are installed alongside.
 
-The Flatpak's versions of foot, its libraries, the font, zellij's logo, Fedora's
-prompt and the runtime, in `zellij/flatpak/`, are not checked, and are updated by hand.
+The Flatpak's versions of foot, its libraries, the font, Fedora's prompt and the
+runtime, in `zellij-toolbox/flatpak/`, and zellij's logo, in `zellij-toolbox/`, are
+not checked, and are updated by hand.
 
 A spec that carries Fedora's patches for a package names it on a
 `# rpmfission-fedora-patches: <package>` line. The same workflow compares the

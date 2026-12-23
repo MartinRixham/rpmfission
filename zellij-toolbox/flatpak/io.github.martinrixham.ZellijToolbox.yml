@@ -97,18 +97,17 @@ modules:
         sha512: c103f94185ae0529f8de21ee0b7bae6e16fdc4b972801f2633975df2b1a6d44a3c3c0034ad8c3ceafa9f9ff513c9b1103e54863c9f99bf782f466d5e18a3c990
         strip-components: 0
 
-  # The logo is upstream's with the patch of zellij.spec
+  # Upstream's logo, made square (see ../zellij-toolbox.spec)
   - name: zellij-logo
     buildsystem: simple
     build-commands:
-      - install -Dpm 0644 assets/logo.svg /app/share/icons/hicolor/scalable/apps/$FLATPAK_ID.svg
+      - install -Dpm 0644 zellij.svg /app/share/icons/hicolor/scalable/apps/$FLATPAK_ID.svg
       - install -Dpm 0644 LICENSE.md /app/share/licenses/zellij/LICENSE.md
     sources:
-      - type: archive
-        url: https://github.com/zellij-org/zellij/archive/v0.46.1/zellij-0.46.1.tar.gz
-        sha512: 574101dccf225479bb94c564c711b911188f407ed2e3c97085d419cdac17167948495da199f278faa09fdd2f5eae4079c563289b4f7a25a47e942127cf57e0a0
-      - type: patch
-        path: ../zellij-logo-viewbox.patch
+      - type: file
+        path: ../zellij.svg
+      - type: file
+        path: ../LICENSE.md
 
   - name: zellij-toolbox
     buildsystem: simple
