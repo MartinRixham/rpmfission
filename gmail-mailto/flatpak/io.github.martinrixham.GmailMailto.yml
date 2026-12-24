@@ -1,0 +1,33 @@
+# gmail-mailto as a Flatpak: the same script and desktop file as
+# ../gmail-mailto.spec. The runtime's xdg-open opens Gmail through the OpenURI
+# portal, in the host's default browser, so the sandbox needs no permissions.
+# See .github/workflows/flatpak.yml.
+id: io.github.martinrixham.GmailMailto
+branch: stable
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: gmail-mailto
+separate-locales: false
+# The package's
+rename-desktop-file: gmail-mailto.desktop
+build-options:
+  no-debuginfo: true
+modules:
+  - name: gmail-mailto
+    buildsystem: simple
+    build-commands:
+      - install -Dpm 0755 -t /app/bin gmail-mailto
+      # The package's icon is the host theme's, but an app has to have its own
+      - desktop-file-install --dir=/app/share/applications --set-icon=$FLATPAK_ID gmail-mailto.desktop
+      - install -Dpm 0644 -t /app/share/icons/hicolor/scalable/apps $FLATPAK_ID.svg
+      - install -Dpm 0644 -t /app/share/metainfo $FLATPAK_ID.metainfo.xml
+    sources:
+      - type: file
+        path: ../gmail-mailto
+      - type: file
+        path: ../gmail-mailto.desktop
+      - type: file
+        path: io.github.martinrixham.GmailMailto.svg
+      - type: file
+        path: io.github.martinrixham.GmailMailto.metainfo.xml

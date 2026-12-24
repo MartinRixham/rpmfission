@@ -363,6 +363,25 @@ links to, or changes made by other editors. Flatpak keeps the system's own
 directories and `/tmp` from it. Its settings are its own, in
 `~/.var/app/com.mdhero.app`.
 
+### Gmail for `mailto:` links as a Flatpak
+
+`gmail-mailto` is also a Flatpak, for x86_64 and aarch64:
+
+```sh
+flatpak install https://martinrixham.github.io/rpmfission/gmail-mailto.flatpakref
+```
+
+To make it the default, choose Gmail under Settings, Apps, Default Apps, Mail,
+or run:
+
+```sh
+xdg-mime default io.github.martinrixham.GmailMailto.desktop x-scheme-handler/mailto
+```
+
+It is sandboxed, with no permissions: it opens Gmail in the default browser
+through the desktop's portal. With the package installed too, Gmail is listed
+twice.
+
 ## Layout
 
 The layout follows COPR's conventions so that packages can be moved to COPR
@@ -491,13 +510,15 @@ through `qemu-user-static`, but slowly.
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
 - A package's Flatpak (`<name>/flatpak/`, built by
   `.github/workflows/flatpak.yml`) is built when the package's directory
-  changes. `zellij-toolbox`, `tuxtalk` and `mdhero` have one.
+  changes. `zellij-toolbox`, `tuxtalk`, `mdhero` and `gmail-mailto` have one.
   `zellij-toolbox/flatpak/test.sh` installs it and runs its launcher on a terminal with
   podman stubbed, checking that resizes reach podman, which `flatpak-spawn` does
   not pass on itself. It cannot test foot's window. `tuxtalk/flatpak/test.sh`
   transcribes a recording in the sandbox and starts the app, but cannot test the
   portals it gets its keys and types through. `mdhero/flatpak/test.sh` opens
-  documents in the app on a virtual display. Only `main` publishes
+  documents in the app on a virtual display. `gmail-mailto/flatpak/test.sh`
+  opens a `mailto:` link with the portal stubbed, checking the link that reaches
+  it. Only `main` publishes
   (`.github/scripts/publish-flatpak.sh`), to a Flatpak repository in `flatpak/`
   on `gh-pages`, signed with the RPM signing key. Only the newest build is kept.
 
@@ -547,10 +568,13 @@ mdhero/flatpak/deps.py <MDHero source>
 
 The manifest's pnpm, and its Node.js, are not checked, and are updated by hand.
 
+gmail-mailto's Flatpak, in `gmail-mailto/flatpak/`, is built from the package's own
+files. The version in its metainfo is updated with its spec.
+
 Keep the Flatpaks' runtimes aligned, so that installing several costs little
 extra disk space: either use the same runtime and version, or runtimes built on
 the same Freedesktop release, whose identical files OSTree stores only once.
-TuxTalk's and MDHero's GNOME 51 and Zellij's Freedesktop 26.08 are aligned in the second way,
+TuxTalk's and MDHero's GNOME 51 and Zellij's and gmail-mailto's Freedesktop 26.08 are aligned in the second way,
 so move both together.
 
 A spec that carries Fedora's patches for a package names it on a

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.martinrixham.GmailMailto</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Gmail for mailto: links</name>
+  <summary>Write to email addresses you click in Gmail</summary>
+  <developer id="io.github.martinrixham">
+    <name>Martin Rixham</name>
+  </developer>
+  <description>
+    <p>
+      Lets Gmail handle mailto: links, so that clicking an email address in any
+      app opens a new message in Gmail, in the default browser, with the
+      address, subject and body filled in.
+    </p>
+    <p>
+      To make it the default, choose Gmail as the mail app in the desktop's
+      settings. It is not made by or affiliated with Google.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.martinrixham.GmailMailto.desktop</launchable>
+  <url type="homepage">https://github.com/martinrixham/rpmfission</url>
+  <provides>
+    <binary>gmail-mailto</binary>
+    <mediatype>x-scheme-handler/mailto</mediatype>
+  </provides>
+  <releases>
+    <release version="1" date="2026-11-22"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>
