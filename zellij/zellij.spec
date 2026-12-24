@@ -8,8 +8,8 @@
 %global rustflags_debuginfo 1
 
 Name:           zellij
-Version:        0.46.1
-Release:        10%{?dist}
+Version:        0.46.2
+Release:        1%{?dist}
 Summary:        Terminal workspace with batteries included
 
 # Zellij itself is MIT. The rest covers the bundled crates, as printed by
@@ -92,7 +92,7 @@ install -Dpm 0644 completion.zsh %{buildroot}%{zsh_completions_dir}/_zellij
 %{buildroot}%{_bindir}/zellij --version
 
 %files
-%license LICENSE.md LICENSE.dependencies cargo-vendor.txt
+%license LICENSE.md THIRD_PARTY_LICENSES.md LICENSE.dependencies cargo-vendor.txt
 %doc README.md CHANGELOG.md
 %{_bindir}/zellij
 %{bash_completions_dir}/zellij
@@ -100,6 +100,9 @@ install -Dpm 0644 completion.zsh %{buildroot}%{zsh_completions_dir}/_zellij
 %{zsh_completions_dir}/_zellij
 
 %changelog
+* Thu Dec 24 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.2-1
+- Update to 0.46.2
+
 * Wed Dec 23 2026 Martin Rixham <martin.rixham@gmail.com> - 0.46.1-10
 - Move zellij-toolbox to a package of its own
 
