@@ -61,7 +61,6 @@ which Fedora builds for x86_64 only.
 | [tui-torrent](tui-torrent/tui-torrent.spec) | https://github.com/QuintenWiggill/tui-torrent |
 | [tuxtalk](tuxtalk/tuxtalk.spec) (voice dictation, built from source to run on whisper.cpp alone) | https://github.com/ronb1964/TuxTalk |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
-| [vocalinux](vocalinux/vocalinux.spec) | https://github.com/VocaHQ/vocalinux |
 | [whisper](whisper/whisper.spec) (whisper.cpp, accelerated with Vulkan) | https://github.com/ggml-org/whisper.cpp |
 | [x264](x264/x264.spec) | https://code.videolan.org/videolan/x264 |
 | [x265](x265/x265.spec) | https://bitbucket.org/multicoreware/x265_git |
@@ -299,32 +298,18 @@ mostly into decoding, it gains little. Its libraries are private, in
 `/usr/lib64/whisper`, so it installs alongside Fedora's `whisper-cpp`;
 `whisper-devel` builds against them (see the top of its spec).
 
-`vocalinux` is a dictation app: hold Right Alt, speak, and the text is typed
-into the focused window. Its whisper.cpp engine is `python3-pywhispercpp`,
-which here replaces Fedora's, a CPU-only build with its own copy of
-whisper.cpp, with one built against `whisper`, so dictation runs on the GPU
-too. Its hotkey reads the keyboard from `/dev/input`, which needs membership
-of the `input` group (log in again after adding it):
-
-```sh
-sudo dnf install vocalinux
-sudo usermod -aG input $USER
-```
-
-Vocalinux downloads its model on first start and is set up from its tray
-icon. On GNOME the package pulls in the AppIndicator extension to show that
-icon; enable it with
-`gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com` and log in
-again. dnf does not replace a package with one from another vendor on
-upgrade, so if Fedora's `python3-pywhispercpp` is already installed, as
-`ibus-speech-to-text` installs it, swap it by hand:
+`python3-pywhispercpp`, the Python bindings for whisper.cpp, here replaces
+Fedora's, a CPU-only build with its own copy of whisper.cpp, with one built
+against `whisper`, so programs that use it run on the GPU too. dnf does not
+replace a package with one from another vendor on upgrade, so if Fedora's is
+already installed, as `ibus-speech-to-text` installs it, swap it by hand:
 
 ```sh
 sudo rpm -e --nodeps python3-pywhispercpp
 sudo dnf install python3-pywhispercpp
 ```
 
-`tuxtalk` is another dictation app: hold F8, speak, and the text is typed at
+`tuxtalk` is a dictation app: hold F8, speak, and the text is typed at
 the cursor. It runs NVIDIA's Parakeet as well as Whisper models, and corrects
 and formats what was said:
 
@@ -535,6 +520,12 @@ flatpak run --share=network --filesystem=home --command=python3 org.gnome.Sdk//5
   tuxtalk/flatpak/python-deps.py <TuxTalk source> > python-deps.json
 mv python-deps.json tuxtalk/flatpak/
 ```
+
+Keep the Flatpaks' runtimes aligned, so that installing several costs little
+extra disk space: either use the same runtime and version, or runtimes built on
+the same Freedesktop release, whose identical files OSTree stores only once.
+TuxTalk's GNOME 51 and Zellij's Freedesktop 26.08 are aligned in the second way,
+so move both together.
 
 A spec that carries Fedora's patches for a package names it on a
 `# rpmfission-fedora-patches: <package>` line. The same workflow compares the
