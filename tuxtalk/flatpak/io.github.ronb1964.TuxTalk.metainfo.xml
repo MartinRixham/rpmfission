@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ronb1964.TuxTalk</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT AND OFL-1.1</project_license>
+  <name>TuxTalk</name>
+  <summary>Hold a key, talk, and your words are typed for you</summary>
+  <developer id="io.github.ronb1964">
+    <name>Ron</name>
+  </developer>
+  <description>
+    <p>
+      TuxTalk is voice dictation. Hold a key, talk and let go, and the words
+      are typed where the cursor is, in any app. It runs NVIDIA's Parakeet and
+      OpenAI's Whisper models on your own computer, on the graphics card or the
+      processor: nothing you say is sent anywhere. The model is downloaded on
+      first start.
+    </p>
+    <p>
+      This Flatpak needs a desktop with the global shortcuts and remote desktop
+      portals, such as GNOME or KDE Plasma, which ask for your keys and for
+      permission to type. It types the characters of a US keyboard only.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.ronb1964.TuxTalk.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Hold a key and talk: your words are typed into any app</caption>
+      <image>https://raw.githubusercontent.com/ronb1964/TuxTalk/v0.29.0/screenshots/dictating.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The tray menu, with one-click performance presets</caption>
+      <image>https://raw.githubusercontent.com/ronb1964/TuxTalk/v0.29.0/screenshots/tray-performance.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://tuxtalk.app/</url>
+  <url type="bugtracker">https://github.com/ronb1964/TuxTalk/issues</url>
+  <url type="help">https://github.com/ronb1964/TuxTalk#readme</url>
+  <url type="vcs-browser">https://github.com/ronb1964/TuxTalk</url>
+  <provides>
+    <binary>tuxtalk</binary>
+  </provides>
+  <releases>
+    <release version="0.29.0" date="2026-12-16"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

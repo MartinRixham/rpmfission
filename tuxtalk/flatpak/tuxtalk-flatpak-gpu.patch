@@ -1,0 +1,25 @@
+Recommend the graphics card in the Flatpak too, which here has the Vulkan engine.
+
+--- a/src/tuxtalk/recommend.py
++++ b/src/tuxtalk/recommend.py
+@@ -9,7 +9,6 @@
+ ask it, so they can't disagree. Pure logic apart from detect_hardware().
+ """
+ import functools
+-import os
+ from dataclasses import dataclass
+ 
+ from .language_codes import display_locale, locale_language
+@@ -136,11 +135,8 @@
+ def detect_hardware(cfg=None):
+     """The graphics chip TuxTalk should use, if any. Never raises.
+ 
+-    No chip on the Flatpak (no Vulkan engine in the sandbox), and none once
+-    the speed check found the processor faster (cfg.vulkan_slower), so a
++    None once the speed check found the processor faster (cfg.vulkan_slower), so a
+     small built-in chip isn't recommended over and over."""
+-    if os.environ.get("FLATPAK_ID"):
+-        return Hardware(None, False)
+     usable, vendors = _vulkan_facts()
+     from . import whisper_vulkan as wv
+     nvidia = _nvidia_name()

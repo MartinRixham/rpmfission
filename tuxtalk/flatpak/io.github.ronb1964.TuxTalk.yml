@@ -1,0 +1,171 @@
+# TuxTalk as a Flatpak, with the same patches as ../tuxtalk.spec: all of its
+# speech models run on the whisper.cpp built here, on the GPU through Vulkan or
+# on the processor. Adapted from upstream's own manifest, which it does not
+# publish (packaging/flatpak/ in its source). See .github/workflows/flatpak.yml.
+#
+# In the sandbox TuxTalk gets its keys from the desktop's GlobalShortcuts portal
+# and types through the RemoteDesktop portal, so it needs no hotkey helper.
+id: io.github.ronb1964.TuxTalk
+branch: stable
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: tuxtalk
+separate-locales: false
+finish-args:
+  - --socket=wayland
+  # Not fallback-x11: the recording indicator places itself, which only X11
+  # allows, and so uses XWayland on Wayland too
+  - --socket=x11
+  - --share=ipc
+  # The microphone, the beeps and other apps' volume
+  - --socket=pulseaudio
+  # Vulkan
+  - --device=dri
+  # Downloads the models. The speech engine is a server on 127.0.0.1
+  - --share=network
+  # The name its tray, dictation service and GNOME extension meet on, which
+  # kept the app's former name
+  - --own-name=io.github.ronb1964.TalkType
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --filesystem=xdg-run/tray-icon:create
+  - --talk-name=org.freedesktop.Notifications
+  # Pauses music while dictating
+  - --talk-name=org.mpris.MediaPlayer2.*
+  # Whether TuxTalk's GNOME extension is on, which replaces the tray icon
+  - --talk-name=org.gnome.Shell
+build-options:
+  no-debuginfo: true
+  strip: true
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/pkgconfig
+  - /share/doc
+  - /share/gtk-doc
+  - /share/man
+  - '*.a'
+  - '*.la'
+modules:
+  # The tray icon: Flathub's shared module, as in upstream's source
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+  # The microphone; loaded by sounddevice
+  - name: portaudio
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DPA_BUILD_SHARED=ON
+      - -DPA_BUILD_STATIC=OFF
+      # Its CMakeLists.txt is older than CMake 4 accepts
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    sources:
+      - type: git
+        url: https://github.com/PortAudio/portaudio.git
+        tag: v19.7.0
+        commit: 147dd722548358763a8b649b3e4b41dfffbcfbb6
+
+  - name: dbus-python
+    buildsystem: meson
+    config-opts:
+      - -Dtests=false
+      - -Ddoc=false
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/f3/cc/23f24bc7cbfec3a0ab508b7e11bc98837d77a91445d5f666a8545353a147/dbus_python-1.5.1.tar.gz
+        sha256: 57423cf87d09b7d084f420b55b737fe654c33339b06df77945620d97795c6ac4
+
+  - name: evdev
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-index --no-deps --no-build-isolation --prefix=/app .
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/63/fe/a17c106a1f4061ce83f04d14bcedcfb2c38c7793ea56bfb906a6fadae8cb/evdev-1.9.2.tar.gz
+        sha256: 5d3278892ce1f92a74d6bf888cc8525d9f68af85dbe336c95d1c87fb8f423069
+
+  # Written by python-deps.py
+  - python-deps.json
+
+  # Only to build whisper.cpp's Vulkan backend. The SDK's Vulkan version
+  - name: spirv-headers
+    buildsystem: cmake-ninja
+    builddir: true
+    cleanup:
+      - '*'
+    sources:
+      - type: git
+        url: https://github.com/KhronosGroup/SPIRV-Headers.git
+        tag: vulkan-sdk-1.4.357.0
+        commit: 29981f65241605e08b0ede4cfeb999fe3b723c6a
+
+  # As ../tuxtalk.spec builds it, with TuxTalk's patches to it. Its version is
+  # that of the spec's whisper_cpp_version
+  - name: whisper.cpp
+    buildsystem: simple
+    build-commands:
+      - for patch in vulkan-engine-patches/*.patch; do patch -p1 --fuzz=0 -d whisper.cpp < "$patch" || exit 1; done
+      - >-
+        cmake -S whisper.cpp -B build -G Ninja
+        -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+        -DCMAKE_INSTALL_RPATH=/app/lib/tuxtalk
+        -DWHISPER_BUILD_TESTS=OFF
+        -DWHISPER_BUILD_EXAMPLES=ON
+        -DWHISPER_BUILD_SERVER=ON
+        -DGGML_NATIVE=OFF
+        -DGGML_BACKEND_DL=ON
+        -DGGML_BACKEND_DIR=/app/lib/tuxtalk
+        -DGGML_CPU_ALL_VARIANTS=ON
+        -DGGML_VULKAN=ON
+      - cmake --build build -j $FLATPAK_BUILDER_N_JOBS --target whisper-server whisper-cli parakeet-cli
+      - install -d /app/lib/tuxtalk
+      - install -pm 0755 build/bin/whisper-server build/bin/whisper-cli build/bin/parakeet-cli /app/lib/tuxtalk/
+      - find build -name 'lib*.so*' -exec cp -a -t /app/lib/tuxtalk {} +
+      - ls /app/lib/tuxtalk/libggml-cpu-*.so /app/lib/tuxtalk/libggml-vulkan.so
+      - install -pm 0644 whisper.cpp/samples/jfk.wav /app/lib/tuxtalk/speed-check.wav
+      - bash ./vulkan-engine-check.sh /app/lib/tuxtalk whisper.cpp/models/for-tests-ggml-tiny.bin
+      - install -Dpm 0644 whisper.cpp/LICENSE /app/share/licenses/whisper.cpp/LICENSE
+    sources:
+      - &tuxtalk
+        type: archive
+        url: https://github.com/ronb1964/TuxTalk/archive/v0.29.0/tuxtalk-0.29.0.tar.gz
+        sha512: bf33fecdcfde96e3c99ae873e5ba0196c894192a6e29dde3b2130aaef42b7f0ddede111833cf9df14a2cf35bf745a8588e6e3281dd6a3a8acebaa2beabfefa10
+      - type: archive
+        url: https://github.com/ggml-org/whisper.cpp/archive/v1.9.5/whisper.cpp-1.9.5.tar.gz
+        sha512: 2948873d9fb86c676d45b9fce6ba2c6a056062583c481113b737cba9d16835954d9407743a987a8065b89e55baff01862385d1831bfbd091540e9058305c888a
+        dest: whisper.cpp
+
+  - name: tuxtalk
+    buildsystem: simple
+    build-commands:
+      # The engine's folder in the package
+      - sed -i 's|"/usr/lib64/tuxtalk"|"/app/lib/tuxtalk"|' src/tuxtalk/whisper_vulkan.py
+      - grep -q '"/app/lib/tuxtalk"' src/tuxtalk/whisper_vulkan.py
+      # Flatpak updates it: do not check for upstream releases by default
+      - "sed -i 's/^\\(    auto_check_updates: bool = \\)True /\\1False/' src/tuxtalk/settings_schema.py"
+      - "grep -q '^    auto_check_updates: bool = False' src/tuxtalk/settings_schema.py"
+      # Start at login runs upstream's launcher
+      - sed -i 's/\["talktype-launcher"\]/["tuxtalk"]/' src/tuxtalk/autostart.py
+      - grep -q '\["tuxtalk"\]' src/tuxtalk/autostart.py
+      - pip3 install --no-index --no-deps --no-build-isolation --prefix=/app .
+      - sed -i 's/^Exec=AppRun/Exec=tuxtalk/' $FLATPAK_ID.desktop
+      - install -Dpm 0644 -t /app/share/applications $FLATPAK_ID.desktop
+      # Upstream's icon, made square
+      - install -Dpm 0644 -t /app/share/icons/hicolor/scalable/apps packaging/flatpak/$FLATPAK_ID.svg
+      - install -Dpm 0644 -t /app/share/metainfo $FLATPAK_ID.metainfo.xml
+      - install -Dpm 0644 -t /app/share/licenses/tuxtalk LICENSE
+      - install -Dpm 0644 src/tuxtalk/fonts/LICENSE /app/share/licenses/tuxtalk/LICENSE.emoji-font
+      - install -Dpm 0644 src/tuxtalk/models/LICENSE /app/share/licenses/tuxtalk/LICENSE.silero-vad
+    sources:
+      - *tuxtalk
+      - type: patch
+        paths:
+          - ../tuxtalk-whisper-cpp.patch
+          - ../tuxtalk-aarch64-ai-engine.patch
+          - tuxtalk-flatpak-gpu.patch
+      - type: file
+        path: io.github.ronb1964.TuxTalk.metainfo.xml

@@ -346,6 +346,24 @@ download llama.cpp's own build of its server when they are turned on.
 A new version of TuxTalk can move to another whisper.cpp, which the build
 checks: set `whisper_cpp_version` in its spec to match.
 
+`tuxtalk` is also a Flatpak, for x86_64 and aarch64, with the same whisper.cpp:
+
+```sh
+flatpak install https://martinrixham.github.io/rpmfission/tuxtalk.flatpakref
+```
+
+It is sandboxed, and needs no hotkey helper: it gets its keys from the
+desktop's global shortcuts portal, and types through the remote desktop portal,
+both of which ask on first use. GNOME and KDE Plasma have them; Xfce, Cinnamon
+and MATE do not have the first. It does less than the package:
+
+- It types as if on a US keyboard, whatever the layout, so with a UK one `"`
+  and `@` come out swapped. Accents are dropped, and a dictation with any other
+  character, such as `£`, is not typed at all.
+- It cannot paste, and has no Labs features, such as the wake word.
+- Its settings and models are its own, in `~/.var/app/io.github.ronb1964.TuxTalk`.
+  Run either it or the package, not both.
+
 ## Layout
 
 The layout follows COPR's conventions so that packages can be moved to COPR
@@ -474,10 +492,12 @@ through `qemu-user-static`, but slowly.
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
 - A package's Flatpak (`<name>/flatpak/`, built by
   `.github/workflows/flatpak.yml`) is built when the package's directory
-  changes. `zellij-toolbox` has the only one.
+  changes. `zellij-toolbox` and `tuxtalk` have one.
   `zellij-toolbox/flatpak/test.sh` installs it and runs its launcher on a terminal with
   podman stubbed, checking that resizes reach podman, which `flatpak-spawn` does
-  not pass on itself. It cannot test foot's window. Only `main` publishes
+  not pass on itself. It cannot test foot's window. `tuxtalk/flatpak/test.sh`
+  transcribes a recording in the sandbox and starts the app, but cannot test the
+  portals it gets its keys and types through. Only `main` publishes
   (`.github/scripts/publish-flatpak.sh`), to a Flatpak repository in `flatpak/`
   on `gh-pages`, signed with the RPM signing key. Only the newest build is kept.
 
@@ -500,9 +520,21 @@ along with their checksums, and its `nftables_version` to that of
 packages, but for nftables, which Fedora does not package. Keep x264 and x265 at RPM Fusion's sonames
 while their packages, which link them, are installed alongside.
 
-The Flatpak's versions of foot, its libraries, the font, Fedora's prompt and the
+The Zellij Flatpak's versions of foot, its libraries, the font, Fedora's prompt and the
 runtime, in `zellij-toolbox/flatpak/`, and zellij's logo, in `zellij-toolbox/`, are
 not checked, and are updated by hand.
+
+TuxTalk's Flatpak, in `tuxtalk/flatpak/`, is updated with its spec: the version and
+checksum of its source, and of whisper.cpp if that moved, are in the manifest
+too, and the version in the metainfo. Its test fails if the versions differ. Its
+Python wheels are those of TuxTalk's `poetry.lock`, for the Python of the
+runtime. After a change of either, unpack TuxTalk's source and run:
+
+```sh
+flatpak run --share=network --filesystem=home --command=python3 org.gnome.Sdk//51 \
+  tuxtalk/flatpak/python-deps.py <TuxTalk source> > python-deps.json
+mv python-deps.json tuxtalk/flatpak/
+```
 
 A spec that carries Fedora's patches for a package names it on a
 `# rpmfission-fedora-patches: <package>` line. The same workflow compares the
