@@ -1,0 +1,88 @@
+# MDHero as a Flatpak, from the same source and with the same patch as
+# ../mdhero.spec, whose checks run MDHero's own tests. See
+# .github/workflows/flatpak.yml.
+#
+# The ID is the one MDHero gives itself, under which Flatpak lets it own the
+# D-Bus name that its setting to open files in the existing window needs.
+id: com.mdhero.app
+branch: stable
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node24
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: mdhero
+separate-locales: false
+# The package's, which are called mdhero
+rename-desktop-file: mdhero.desktop
+rename-icon: mdhero
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Opens Markdown from public URLs, and shows documents' remote images
+  - --share=network
+  # The file chooser's portal would give it the document alone, without the
+  # images and documents that it links to, its folder, or other editors'
+  # changes to it
+  - --filesystem=host
+build-options:
+  append-path: /usr/lib/sdk/node24/bin:/usr/lib/sdk/rust-stable/bin
+  no-debuginfo: true
+  strip: true
+modules:
+  - name: mdhero
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/mdhero/cargo
+        CARGO_NET_OFFLINE: 'true'
+        npm_config_registry: http://127.0.0.1:8099/
+        npm_config_store_dir: /run/build/mdhero/pnpm-store
+    build-commands:
+      # The packages in npm/, as the registry that pnpm downloads them from. It
+      # checks them against its lockfile
+      - |
+        python3 -m http.server --bind 127.0.0.1 --directory npm 8099 > registry.log 2>&1 &
+        registry=$!
+        trap 'kill $registry' EXIT
+        for _ in $(seq 50); do curl -s -o /dev/null http://127.0.0.1:8099/ && break; sleep 0.1; done
+        node pnpm/bin/pnpm.cjs install --frozen-lockfile --ignore-scripts
+      - node node_modules/vite/bin/vite.js build
+      # As the Tauri CLI does, to serve the built frontend from the binary
+      - cargo build --release --locked --offline --manifest-path=src-tauri/Cargo.toml --features=tauri/custom-protocol
+      - install -Dpm 0755 -t /app/bin src-tauri/target/release/mdhero
+      # The name of its windows, which would otherwise have to be the app's ID
+      - desktop-file-install --dir=/app/share/applications --set-key=StartupWMClass --set-value=mdhero mdhero.desktop
+      - for size in 32 64 128; do install -Dpm 0644 src-tauri/icons/${size}x${size}.png /app/share/icons/hicolor/${size}x${size}/apps/mdhero.png || exit 1; done
+      - install -Dpm 0644 src-tauri/icons/128x128@2x.png /app/share/icons/hicolor/256x256/apps/mdhero.png
+      - install -Dpm 0644 src-tauri/icons/icon.png /app/share/icons/hicolor/512x512/apps/mdhero.png
+      - install -Dpm 0644 -t /app/share/metainfo $FLATPAK_ID.metainfo.xml
+      - install -Dpm 0644 -t /app/share/licenses/mdhero LICENSE
+    sources:
+      - type: archive
+        url: https://github.com/vaibhav-kakde-in/mdhero/archive/v0.2.12/mdhero-0.2.12.tar.gz
+        sha512: 5916d281ef53498e8dfb33caf06375479cdc20af41cdb182cf5d3a5b236c5304b4b61d21796da8c2c6b8876239bdc3b6e476684f32f63c17c988210cc9e4b795
+      - type: patch
+        path: ../mdhero-no-updater.patch
+      - type: archive
+        url: https://registry.npmjs.org/pnpm/-/pnpm-10.34.10.tgz
+        sha512: d3f54fd81d194586d220d5aeb3989e627aa3cd0ad8a26162bae2a4a6e0a4178d5e99056d8d33f63034b0633da942c7f59f843baba3716a9837a826c9aaa01e4a
+        dest: pnpm
+      # Written by deps.py
+      - cargo-sources.json
+      - npm-sources.json
+      - type: inline
+        dest: cargo
+        dest-filename: config.toml
+        contents: |
+          [source.crates-io]
+          replace-with = "vendored-sources"
+          [source.vendored-sources]
+          directory = "/run/build/mdhero/cargo/vendor"
+      - type: file
+        path: ../mdhero.desktop
+      - type: file
+        path: com.mdhero.app.metainfo.xml

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.mdhero.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>MDHero</name>
+  <summary>Markdown viewer and lightweight editor</summary>
+  <developer id="io.github.vaibhav-kakde-in">
+    <name>vaibhav-kakde-in</name>
+  </developer>
+  <description>
+    <p>
+      MDHero is a native Markdown viewer and lightweight editor. It renders
+      local files, pasted Markdown and public URLs.
+    </p>
+    <ul>
+      <li>Syntax highlighting, KaTeX math and Mermaid diagrams</li>
+      <li>Tabs, a table of contents and search</li>
+      <li>Vim keys</li>
+      <li>Live reload of files changed by other editors</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.mdhero.app.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>A document in light mode</caption>
+      <image>https://raw.githubusercontent.com/vaibhav-kakde-in/mdhero/v0.2.12/.github/assets/hero-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A document in dark mode</caption>
+      <image>https://raw.githubusercontent.com/vaibhav-kakde-in/mdhero/v0.2.12/.github/assets/hero-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Mermaid diagrams</caption>
+      <image>https://raw.githubusercontent.com/vaibhav-kakde-in/mdhero/v0.2.12/.github/assets/mermaid-flowchart.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://github.com/vaibhav-kakde-in/mdhero</url>
+  <url type="bugtracker">https://github.com/vaibhav-kakde-in/mdhero/issues</url>
+  <url type="vcs-browser">https://github.com/vaibhav-kakde-in/mdhero</url>
+  <provides>
+    <binary>mdhero</binary>
+  </provides>
+  <releases>
+    <release version="0.2.12" date="2026-12-06"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>
