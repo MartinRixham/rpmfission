@@ -13,7 +13,16 @@
 #   it.
 # - The image only accepts itself signed by this repository's RPM key
 #   (rpmfission-image-trust), so that rpm-ostree upgrade keeps verifying after a rebase.
+#
+# RUN_REPO, if set, is the URL of a repository whose RPMs are taken ahead of the
+# published ones, as in install.sh.
 set -euo pipefail
+
+run_repo=()
+if [ -n "${RUN_REPO:-}" ]; then
+    run_repo=(--repofrompath="rpmfission-run,$RUN_REPO" --setopt=rpmfission-run.priority=1
+        --setopt=rpmfission-run.gpgcheck=0 --setopt=rpmfission-run.skip_if_unavailable=False)
+fi
 
 status=0
 fail() {
@@ -61,7 +70,7 @@ if [ -n "$drivers" ]; then
     # gpg-pubkey is rpm's record of an imported key, not a package to lock
     dnf -y -q versionlock add $(rpm -qa --qf '%{name}\n' | grep -vx gpg-pubkey | sort -u) > /dev/null
     # shellcheck disable=SC2086
-    dnf -y --setopt=install_weak_deps=False --setopt=best=False install $drivers ||
+    dnf -y "${run_repo[@]}" --setopt=install_weak_deps=False --setopt=best=False install $drivers ||
         fail "the video drivers cannot be layered on this image"
     after=$(rpm -qa --qf '%{nevra}\n' | sort)
     changed=$(comm -23 <(echo "$before") <(echo "$after"))

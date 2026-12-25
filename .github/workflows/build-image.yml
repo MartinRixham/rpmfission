@@ -10,10 +10,18 @@ name: Build Silverblue image
 # video-drivers-amd could not be layered on.
 #
 # Called by update.yml every night, for Fedora's updates to the base image,
-# and by build.yml after it publishes a package the image holds or tests.
+# and by build.yml when it builds a package the image holds or tests, whose
+# publish job signs the image in place of the sign job.
 
 on:
   workflow_call:
+    inputs:
+      from-build:
+        description: >-
+          Take the RPMs of this run that passed their tests ahead of the
+          published ones, and leave signing the image to the caller
+        default: false
+        type: boolean
   workflow_dispatch:
 
 jobs:
@@ -77,11 +85,44 @@ jobs:
             sleep $delay
           done
 
+      # The RPMs that build.yml is about to publish, as a repository on
+      # localhost. Signed only when published, so dnf does not check them
+      - if: inputs.from-build
+        uses: actions/download-artifact@v7
+        with:
+          pattern: rpms-*-fedora-${{ matrix.release }}-x86_64
+          path: built
+
+      - if: inputs.from-build
+        uses: actions/download-artifact@v7
+        with:
+          pattern: tested-*-fedora-${{ matrix.release }}-x86_64
+          merge-multiple: true
+          path: tested
+
+      - name: Serve the RPMs of this run
+        if: inputs.from-build
+        run: |
+          .github/scripts/tested-rpms.sh built tested run
+          rpms=$PWD/run/fedora-${{ matrix.release }}-x86_64
+          if [ ! -d "$rpms" ]; then
+            echo "No RPMs for this release"
+            exit 0
+          fi
+          podman run --rm -v "$rpms:/rpms" registry.fedoraproject.org/fedora:${{ matrix.release }} \
+            sh -c 'dnf -y install createrepo_c && createrepo_c /rpms'
+          nohup python3 -m http.server --bind 127.0.0.1 --directory "$rpms" 8765 \
+            > /dev/null 2>&1 &
+          url=http://127.0.0.1:8765/
+          curl -fsS --retry 10 --retry-connrefused -o /dev/null "${url}repodata/repomd.xml"
+          echo "RUN_REPO=$url" >> "$GITHUB_ENV"
+
       # --pull=never, so that a base image other than the one pulled above
       # fails rather than being pulled without the retries
       - name: Build
         run: |
           podman build --pull=never \
+            ${RUN_REPO:+--network=host --build-arg RUN_REPO="$RUN_REPO"} \
             --build-arg FEDORA_RELEASE=${{ matrix.release }} \
             --build-arg REPO_URL="$REPO_URL" \
             --build-arg REPO_NAME="$REPO_NAME" \
@@ -91,7 +132,9 @@ jobs:
             -t "$LOCAL" silverblue
 
       - name: Test
-        run: podman run --rm -v "$PWD/silverblue/test.sh:/test.sh:ro,z" "$LOCAL" /test.sh
+        run: |
+          podman run --rm ${RUN_REPO:+--network=host -e RUN_REPO="$RUN_REPO"} \
+            -v "$PWD/silverblue/test.sh:/test.sh:ro,z" "$LOCAL" /test.sh
 
       # The tag clients follow only moves to it once it is signed (see the
       # sign job)
@@ -115,11 +158,12 @@ jobs:
 
   # Signs every release's image that passed, even if another's failed, and
   # moves its tag to it. It rewrites gh-pages, like build.yml's publish job,
-  # with which it shares a concurrency group.
+  # with which it shares a concurrency group, and which does this itself for
+  # the images of its run.
   sign:
     needs: image
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
+      !cancelled() && !inputs.from-build && github.ref == 'refs/heads/main' &&
       contains(fromJSON('["success", "failure"]'), needs.image.result)
     runs-on: ubuntu-latest
     container:
@@ -130,6 +174,9 @@ jobs:
     permissions:
       contents: write
       packages: write
+    env:
+      REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      REPO_NAME: ${{ github.event.repository.name }}
     steps:
       - name: Install tools
         run: dnf -y install curl git gnupg2 jq python3 skopeo
@@ -142,13 +189,14 @@ jobs:
           merge-multiple: true
           path: candidates
 
-      - name: Sign and tag
+      - name: Import the signing key
+        id: key
         env:
-          REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-          REPO_NAME: ${{ github.event.repository.name }}
-          GH_TOKEN: ${{ github.token }}
+          # ASCII-armoured secret key without a passphrase, from
+          # gpg --export-secret-keys --armor
           SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
         run: |
+          # The container runs as root but the checkout is owned by the runner
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if [ -z "$SIGNING_KEY" ]; then
             echo "::error::The RPM_SIGNING_KEY secret is not set"
@@ -156,13 +204,18 @@ jobs:
           fi
           gpg --batch --import <<< "$SIGNING_KEY"
           GPG_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
+          echo "GPG_KEY=$GPG_KEY" >> "$GITHUB_ENV"
+          # ghcr.io needs a lowercase owner
+          echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$REPO_NAME-silverblue" >> "$GITHUB_ENV"
           FEDORA_RELEASES=$(sed -nE "s/^[[:space:]]*FEDORA_RELEASES:[[:space:]]*'(.*)'.*/\1/p" \
             .github/workflows/build.yml)
-          export GPG_KEY FEDORA_RELEASES
-          export IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$REPO_NAME-silverblue
-          # The policy clients get, from the published package, to check the
-          # signature with before the tag moves
-          curl -fsSL --retry 5 "$REPO_URL/$REPO_NAME.repo" -o "/etc/yum.repos.d/$REPO_NAME.repo"
-          dnf -y install rpmfission-image-trust
+          echo "FEDORA_RELEASES=$FEDORA_RELEASES" >> "$GITHUB_ENV"
           mkdir -p candidates
-          .github/scripts/sign-image.sh candidates
+
+      - name: Sign and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/scripts/sign-image.sh sign candidates
+          .github/scripts/push-site.sh
+          .github/scripts/sign-image.sh tag candidates

@@ -13,6 +13,9 @@ FROM quay.io/fedora/fedora-silverblue:${FEDORA_RELEASE}
 
 ARG REPO_URL=https://martinrixham.github.io/rpmfission
 ARG REPO_NAME=rpmfission
+# A repository of RPMs not yet published, to take ahead of the published ones.
+# Only used by the build: the image does not keep it
+ARG RUN_REPO=
 
 # The published repository file, with the signing key in the image rather
 # than fetched from the web when rpm-ostree first uses the repository

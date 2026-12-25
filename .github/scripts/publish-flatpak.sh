@@ -11,16 +11,18 @@
 #
 # Environment: REPO_URL, REPO_NAME, and GPG_KEY (fingerprint of a secret key in
 # the gpg keyring, without a passphrase), which signs the commits and summary.
-# SITE_ONLY=<dir> updates that copy of gh-pages instead of pushing, for testing.
+# SITE_ONLY=<dir> only updates that copy of gh-pages, for testing.
 #
 #   <REPO_URL>/flatpak/                    the repository
 #   <REPO_URL>/<REPO_NAME>.flatpakrepo     adds it as a remote
 #   <REPO_URL>/<package>.flatpakref        installs the package's app
 #
-# gh-pages is rewritten as a single commit, as publish.sh does, which keeps
-# what it finds there: the two must not run at once (the publish concurrency
-# group). Only the newest build is kept, so that the site stays small.
+# The changes are committed for push-site.sh to push (see site.sh). Only the
+# newest build is kept, so that the site stays small.
 set -euo pipefail
+
+# shellcheck source=.github/scripts/site.sh
+. "$(dirname "$0")/site.sh"
 
 bundles=$(realpath "$1")
 : "${REPO_URL:?}" "${REPO_NAME:?}" "${GPG_KEY:?}"
@@ -38,9 +40,7 @@ if [ -n "${SITE_ONLY:-}" ]; then
     site=$(realpath "$SITE_ONLY")
 else
     site=$(mktemp -d)
-    export GIT_INDEX_FILE=$site.index
-    git fetch --depth 1 origin gh-pages
-    git --work-tree "$site" checkout FETCH_HEAD -- .
+    site_checkout "$site"
 fi
 
 repo=$site/flatpak
@@ -90,11 +90,4 @@ done
 echo "The Flatpak repository is $(du -sh "$repo" | cut -f1), in $(find "$repo" -type f | wc -l) files"
 [ -z "${SITE_ONLY:-}" ] || exit 0
 
-rm -f "$GIT_INDEX_FILE"
-git --work-tree "$site" add -A
-tree=$(git write-tree)
-export GIT_AUTHOR_NAME="github-actions[bot]"
-export GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
-export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
-commit=$(git commit-tree "$tree" -m "Publish Flatpak $(git rev-parse --short HEAD)")
-git push -f origin "$commit:refs/heads/gh-pages"
+site_commit "$site" "Publish Flatpak"

@@ -467,6 +467,10 @@ through `qemu-user-static`, but slowly.
 
 - Only `main` publishes. Builds of other branches keep their RPMs as
   workflow artifacts.
+- A run publishes its RPMs, Flatpaks and image signatures in one job, after
+  everything has built, with a single push to `gh-pages`
+  (`.github/scripts/push-site.sh`), as every push starts a GitHub Pages
+  deployment. A part that fails is left out of the push.
 - Every build is tested after both build stages, in a container of the
   chroot's release, on a runner of its architecture (see
   `.github/scripts/run-tests.sh`). The tests are the executable files in the
@@ -495,17 +499,19 @@ through `qemu-user-static`, but slowly.
   They cannot test the hardware.
 - The Silverblue image (`silverblue/`, built by
   `.github/workflows/build-image.yml`) is rebuilt for each release in
-  `FEDORA_RELEASES`, on x86_64: every night by the update workflow, after a
-  publish of a package that `silverblue/rebuild-packages` lists, and on a change to `silverblue/`. `silverblue/test.sh`
+  `FEDORA_RELEASES`, on x86_64: every night by the update workflow, with a
+  build of a package that `silverblue/rebuild-packages` lists, and on a change
+  to `silverblue/`. In a build it gets the run's tested RPMs ahead of the
+  published ones, from a repository on localhost (`RUN_REPO`). `silverblue/test.sh`
   checks that `ffmpeg` replaced Fedora's and that the `video-drivers-*`
   packages install with every package of the image locked at its version, as
   rpm-ostree layers them. Only `main` pushes, and only an image that passed,
-  as `ghcr.io/<owner>/<repo>-silverblue:<release>-candidate`. A second job
-  (`.github/scripts/sign-image.sh`) signs it with the RPM signing key, puts
+  as `ghcr.io/<owner>/<repo>-silverblue:<release>-candidate`. The build's publish
+  job, or at night a job of its own, (`.github/scripts/sign-image.sh`) signs it with the RPM signing key, puts
   the signature on `gh-pages` under `sigstore/` (ghcr.io cannot store GPG
   signatures), waits for GitHub Pages to serve it, then moves `<release>` to
-  the image with a pull that the signature policy must accept. It shares the
-  publish job's concurrency group, as both rewrite `gh-pages`. To build and test it
+  the image with a pull that the signature policy must accept. The two
+  jobs share a concurrency group, as both rewrite `gh-pages`. To build and test it
   locally:
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
 - A package's Flatpak (`<name>/flatpak/`, built by

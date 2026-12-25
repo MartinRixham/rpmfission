@@ -313,27 +313,63 @@ jobs:
           name: tested-${{ matrix.package }}-${{ matrix.chroot }}
           path: tested/
 
-  publish:
+  # Against the RPMs of this run that passed their tests, as they are not
+  # published yet. Its signature is published with them, by the publish job
+  image:
     needs: [plan, build, build-stage2, build-stage3, test]
-    # Publish whatever built, even if some packages in the matrix failed, but
-    # not the RPMs of a package whose tests did not pass.
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.image == 'true'
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/build-image.yml
+    with:
+      from-build: true
+    secrets: inherit
+
+  # Alongside the RPM builds, as it uses none of their RPMs
+  flatpak:
+    needs: plan
+    if: needs.plan.outputs.flatpaks != '[]'
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      flatpaks: ${{ needs.plan.outputs.flatpaks }}
+
+  # Publishes the RPMs, the Flatpaks and the image's signatures, with one push
+  # to gh-pages, as each push starts a GitHub Pages deployment (see
+  # .github/scripts/site.sh).
+  publish:
+    needs: [plan, build, build-stage2, build-stage3, test, image, flatpak]
+    # Publish whatever built, even if some packages in the matrix, the image or
+    # a Flatpak failed, but not the RPMs of a package whose tests did not pass.
     # Only main publishes; other branches, such as update PRs, only build.
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
       (contains(fromJSON('["success", "failure"]'), needs.build.result) ||
        contains(fromJSON('["success", "failure"]'), needs.build-stage2.result) ||
-       contains(fromJSON('["success", "failure"]'), needs.build-stage3.result))
+       contains(fromJSON('["success", "failure"]'), needs.build-stage3.result) ||
+       contains(fromJSON('["success", "failure"]'), needs.image.result) ||
+       contains(fromJSON('["success", "failure"]'), needs.flatpak.result))
     runs-on: ubuntu-latest
     container:
       image: registry.fedoraproject.org/fedora:latest
     permissions:
       contents: write
+      packages: write
     concurrency:
       group: publish
       cancel-in-progress: false
+    env:
+      REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      REPO_NAME: ${{ github.event.repository.name }}
+      # The RPMs are assets of a release per chroot
+      GH_REPO: ${{ github.repository }}
     steps:
       - name: Install tools
-        run: dnf -y install git createrepo_c dnf5-plugins jq gnupg2 rpm-sign gh appstream appstream-compose cpio
+        run: >-
+          dnf -y install git createrepo_c dnf5-plugins jq gnupg2 rpm-sign gh appstream
+          appstream-compose cpio flatpak ostree curl python3 skopeo
 
       - uses: actions/checkout@v7
 
@@ -350,100 +386,31 @@ jobs:
           merge-multiple: true
           path: tested
 
-      - name: Leave out untested RPMs
-        run: |
-          mkdir -p new
-          for dir in built/rpms-*; do
-            [ -d "$dir" ] || continue
-            name=${dir#built/rpms-}
-            chroot=$(grep -oE 'fedora-[0-9]+-[a-z0-9_]+$' <<< "$name")
-            package=${name%-"$chroot"}
-            if [ ! -e "tested/$package-$chroot" ]; then
-              echo "::warning::$package for $chroot not published: its tests did not pass"
-              continue
-            fi
-            cp -a "$dir"/. new/
-          done
-
-      - name: Update repository
-        env:
-          REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-          REPO_NAME: ${{ github.event.repository.name }}
-          # The RPMs are assets of a release per chroot
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-          # ASCII-armoured secret key without a passphrase, from
-          # gpg --export-secret-keys --armor
-          SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
-        # The container runs as root but the checkout is owned by the runner
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          if [ -z "$SIGNING_KEY" ]; then
-            echo "::error::The RPM_SIGNING_KEY secret is not set"
-            exit 1
-          fi
-          gpg --batch --import <<< "$SIGNING_KEY"
-          GPG_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
-          export GPG_KEY
-          .github/scripts/publish.sh new
-
-  # After publish, whether it ran or had nothing to publish, but not if it
-  # failed: a test of the image against a half-published repository would
-  # mean nothing
-  image:
-    needs: [plan, publish]
-    if: >-
-      !cancelled() && needs.plan.outputs.image == 'true' &&
-      contains(fromJSON('["success", "skipped"]'), needs.publish.result)
-    permissions:
-      contents: write
-      packages: write
-    uses: ./.github/workflows/build-image.yml
-    secrets: inherit
-
-  # Alongside the RPM builds, as it uses none of their RPMs
-  flatpak:
-    needs: plan
-    if: needs.plan.outputs.flatpaks != '[]'
-    uses: ./.github/workflows/flatpak.yml
-    with:
-      flatpaks: ${{ needs.plan.outputs.flatpaks }}
-
-  # Publishes the Flatpaks that built, even if others failed, with
-  # .github/scripts/publish-flatpak.sh. After the other jobs that rewrite
-  # gh-pages, whatever became of them: their concurrency group keeps only one
-  # job waiting, and cancels any other
-  flatpak-publish:
-    needs: [flatpak, publish, image]
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      contains(fromJSON('["success", "failure"]'), needs.flatpak.result)
-    runs-on: ubuntu-latest
-    container:
-      image: registry.fedoraproject.org/fedora:latest
-    concurrency:
-      group: publish
-      cancel-in-progress: false
-    permissions:
-      contents: write
-    steps:
-      - name: Install tools
-        run: dnf -y install git gnupg2 flatpak ostree
-
-      - uses: actions/checkout@v7
-
       - uses: actions/download-artifact@v7
         with:
           pattern: flatpak-*
           merge-multiple: true
           path: bundles
 
-      - name: Update repository
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: candidate-*
+          merge-multiple: true
+          path: candidates
+
+      - name: Leave out untested RPMs
+        run: |
+          .github/scripts/tested-rpms.sh built tested new
+          mkdir -p bundles candidates
+
+      - name: Import the signing key
+        id: key
         env:
-          REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
-          REPO_NAME: ${{ github.event.repository.name }}
+          # ASCII-armoured secret key without a passphrase, from
+          # gpg --export-secret-keys --armor
           SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
         run: |
+          # The container runs as root but the checkout is owned by the runner
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if [ -z "$SIGNING_KEY" ]; then
             echo "::error::The RPM_SIGNING_KEY secret is not set"
@@ -451,6 +418,48 @@ jobs:
           fi
           gpg --batch --import <<< "$SIGNING_KEY"
           GPG_KEY=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "fpr" { print $10; exit }')
-          export GPG_KEY
-          mkdir -p bundles
-          .github/scripts/publish-flatpak.sh bundles
+          echo "GPG_KEY=$GPG_KEY" >> "$GITHUB_ENV"
+          # ghcr.io needs a lowercase owner
+          echo "IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$REPO_NAME-silverblue" >> "$GITHUB_ENV"
+
+      # Each of these three runs even if another failed, which then leaves the
+      # site as it found it
+      - name: Update the Flatpak repository
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
+        run: .github/scripts/publish-flatpak.sh bundles
+
+      - name: Sign the images
+        id: sign
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/sign-image.sh sign candidates
+
+      # Last, as it replaces release assets that the published metadata names
+      # until the push
+      - name: Update the RPM repository
+        id: rpms
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publish.sh new "$RUNNER_TEMP/cleanup"
+
+      - name: Push to GitHub Pages
+        id: push
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
+        run: .github/scripts/push-site.sh
+
+      - name: Delete old RPMs
+        if: ${{ !cancelled() && steps.push.outcome == 'success' && steps.rpms.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publish-cleanup.sh "$RUNNER_TEMP/cleanup"
+
+      # Not if the RPMs the images hold were not published
+      - name: Tag the images
+        if: >-
+          ${{ !cancelled() && steps.push.outcome == 'success' &&
+          steps.rpms.outcome == 'success' && steps.sign.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/sign-image.sh tag candidates

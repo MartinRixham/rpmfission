@@ -4,7 +4,7 @@ name: Build Flatpak
 # <package>/flatpak/<app>.yml, for each architecture, tests it with
 # <package>/flatpak/test.sh <bundle>, and uploads the bundles as artifacts. The
 # manifest's branch must be stable. Called by build.yml when the package's
-# directory changes, whose flatpak-publish job publishes them on main.
+# directory changes, whose publish job publishes them on main.
 
 on:
   workflow_call:

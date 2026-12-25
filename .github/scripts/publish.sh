@@ -1,15 +1,19 @@
 #!/bin/bash
 # Add freshly built RPMs to the dnf repository.
 #
-#   publish.sh <dir-of-new-rpms>
+#   publish.sh <dir-of-new-rpms> <cleanup-list>
 #
 # The directory holds one subdirectory of RPMs per chroot, e.g.
 # fedora-44-x86_64/. Chroots of releases not in FEDORA_RELEASES are removed.
 #
+# The RPMs are uploaded, but the metadata naming them is only committed for
+# push-site.sh to push (see site.sh). What to delete after that is written to
+# <cleanup-list>, for publish-cleanup.sh.
+#
 # Environment: FEDORA_RELEASES (JSON list, e.g. [44]), REPO_URL, REPO_NAME,
 # GPG_KEY (fingerprint of a secret key in the gpg keyring, without a
 # passphrase, that signs the RPMs and each chroot's repomd.xml), GH_REPO
-# (owner/name) and GH_TOKEN (allowed to write releases and push gh-pages).
+# (owner/name) and GH_TOKEN (allowed to write releases).
 #
 # The layout mirrors a COPR project, one repository per chroot:
 #   <REPO_URL>/<REPO_NAME>.repo
@@ -21,11 +25,13 @@
 # chroot's name: Pages times out deploying a site of hundreds of MB. Each
 # chroot's metadata names its release as the packages' xml:base, so dnf
 # fetches them from there.
-#
-# gh-pages is force-pushed as a single commit, as it only holds the metadata.
 set -euo pipefail
 
+# shellcheck source=.github/scripts/site.sh
+. "$(dirname "$0")/site.sh"
+
 new=$(realpath "$1")
+cleanup=$2
 site=$(mktemp -d)
 # The RPMs of each chroot being republished, named as their release assets
 work=$(mktemp -d)
@@ -34,18 +40,7 @@ keep=2
 : "${GH_REPO:?GH_REPO must name the repository}"
 pubkey=RPM-GPG-KEY-$REPO_NAME
 assets_url=https://github.com/$GH_REPO/releases/download
-# A separate index so the checkout of main is left alone
-export GIT_INDEX_FILE=$site.index
-
-# Only a missing branch means "start fresh"; any other git failure must stop
-# the publish rather than force-push an empty repository over the old one
-if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
-    git fetch --depth 1 origin gh-pages
-    git --work-tree "$site" checkout FETCH_HEAD -- .
-else
-    status=$?
-    [ "$status" -eq 2 ] || exit "$status"
-fi
+site_checkout "$site"
 
 # The id of the chroot's release, or nothing if it has none. Any failure but
 # a missing release stops the publish.
@@ -225,22 +220,16 @@ EOF
 } > "$site/index.html"
 touch "$site/.nojekyll"
 
-rm -f "$GIT_INDEX_FILE"
-git --work-tree "$site" add -A
-tree=$(git write-tree)
-export GIT_AUTHOR_NAME="github-actions[bot]"
-export GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
-export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
-commit=$(git commit-tree "$tree" -m "Publish $(git rev-parse --short HEAD)")
-git push -f origin "$commit:refs/heads/gh-pages"
+site_commit "$site" Publish
 
-# Only now that gh-pages no longer names them. dnf clients with metadata
-# from before can still fail to download an old build until it expires.
-for key in "${!stale[@]}"; do
-    gh release delete-asset "${key%%/*}" "${key#*/}" --yes
-done
-for chroot in "${eol[@]}"; do
-    if [ -n "$(release_id "$chroot")" ]; then
-        gh release delete "$chroot" --cleanup-tag --yes
-    fi
-done
+# For publish-cleanup.sh
+{
+    for key in "${!stale[@]}"; do
+        echo "asset ${key%%/*} ${key#*/}"
+    done
+    for chroot in "${eol[@]}"; do
+        if [ -n "$(release_id "$chroot")" ]; then
+            echo "release $chroot"
+        fi
+    done
+} > "$cleanup"

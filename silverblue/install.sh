@@ -3,11 +3,18 @@
 # and its -free libraries with this repository's ffmpeg, as
 # "dnf swap ffmpeg-free ffmpeg --allowerasing" does on Fedora, and fails if
 # that removes anything else. Also installs rpmfission-image-trust, the
-# image's own signature policy.
+# image's own signature policy. RUN_REPO, if set, is the URL of a repository
+# whose RPMs are taken ahead of the published ones.
 set -euo pipefail
 
+run_repo=()
+if [ -n "${RUN_REPO:-}" ]; then
+    run_repo=(--repofrompath="rpmfission-run,$RUN_REPO" --setopt=rpmfission-run.priority=1
+        --setopt=rpmfission-run.gpgcheck=0 --setopt=rpmfission-run.skip_if_unavailable=False)
+fi
+
 before=$(rpm -qa --qf '%{name}\n' | sort -u)
-dnf -y install --allowerasing --setopt=install_weak_deps=False ffmpeg rpmfission-image-trust
+dnf -y "${run_repo[@]}" install --allowerasing --setopt=install_weak_deps=False ffmpeg rpmfission-image-trust
 after=$(rpm -qa --qf '%{name}\n' | sort -u)
 
 removed=$(comm -23 <(echo "$before") <(echo "$after"))
