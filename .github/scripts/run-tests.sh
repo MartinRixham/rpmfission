@@ -61,7 +61,21 @@ for test in "$pkg"/tests/*; do
     [ -f "$test" ] && [ -x "$test" ] && tests+=("$test")
 done
 
-out=$(dnf -y install createrepo_c 2>&1) || { echo "$out" >&2; exit 1; }
+# dnf_retry <dnf args>...: runs dnf -y quietly, showing the output on failure.
+# Retried, as Fedora's mirrors sometimes time out or are out of step with the
+# metalink's checksums
+dnf_retry() {
+    local out delay
+    for delay in 30 90 0; do
+        out=$(dnf -y "$@" 2>&1) && return 0
+        echo "$out" >&2
+        [ "$delay" -gt 0 ] || return 1
+        echo "::warning::dnf $1 failed; retrying in $delay seconds"
+        sleep "$delay"
+    done
+}
+
+dnf_retry install createrepo_c
 createrepo_c -q "$rpms"
 {
     echo "[rpmfission-run]"
@@ -82,6 +96,11 @@ createrepo_c -q "$rpms"
         echo "skip_if_unavailable=True"
     fi
 } > /etc/yum.repos.d/rpmfission-test.repo
+
+# Fetched here, with retries, so that the tests use the cached metadata and a
+# mirror problem does not fail them. With the filelists, which dnf repoclosure
+# needs and would otherwise fetch along with everything else
+dnf_retry makecache --setopt=optional_metadata_types=filelists
 
 status=0
 failed=()
