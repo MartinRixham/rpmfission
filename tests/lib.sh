@@ -25,11 +25,20 @@ quiet() {
 
 # dnf_checked <dnf args>...: runs dnf -y, showing its output, and fails if
 # a scriptlet failed. rpm only warns when %post, %posttrans, %preun or
-# %postun fail, and dnf still exits 0.
+# %postun fail, and dnf still exits 0. Retried if a download fails, which is
+# before dnf changes anything, as GitHub sometimes refuses one (403) when many
+# tests run at once.
 dnf_checked() {
-    local out rc=0
-    out=$(dnf -y --setopt=install_weak_deps=False "$@" 2>&1) || rc=$?
-    echo "$out"
+    local out rc delay
+    for delay in 30 90 0; do
+        rc=0
+        out=$(dnf -y --setopt=install_weak_deps=False "$@" 2>&1) || rc=$?
+        echo "$out"
+        [ "$rc" -ne 0 ] && [ "$delay" -gt 0 ] &&
+            grep -q '^Failed to download packages' <<< "$out" || break
+        echo "::warning::dnf $1 failed to download; retrying in $delay seconds"
+        sleep "$delay"
+    done
     if grep -qiE 'scriptlet failed|error in [a-z]+ scriptlet' <<< "$out"; then
         echo "FAIL: a scriptlet failed in: dnf $*" >&2
         return 1
