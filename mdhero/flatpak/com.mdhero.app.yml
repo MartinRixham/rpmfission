@@ -63,8 +63,8 @@ modules:
       - install -Dpm 0644 -t /app/share/licenses/mdhero LICENSE
     sources:
       - type: archive
-        url: https://github.com/vaibhav-kakde-in/mdhero/archive/v0.2.12/mdhero-0.2.12.tar.gz
-        sha512: 5916d281ef53498e8dfb33caf06375479cdc20af41cdb182cf5d3a5b236c5304b4b61d21796da8c2c6b8876239bdc3b6e476684f32f63c17c988210cc9e4b795
+        url: https://github.com/vaibhav-kakde-in/mdhero/archive/v0.2.13/mdhero-0.2.13.tar.gz
+        sha512: 25663898436ff89d0c6a0b2bb5668150e6b3e6f79fbb833ec7c85f98ee5e5fe7fa105d2418088d0c2ded37be4b24a582b12a394173abcec9fe33738bb2cb75b7
       - type: patch
         path: ../mdhero-no-updater.patch
       - type: archive

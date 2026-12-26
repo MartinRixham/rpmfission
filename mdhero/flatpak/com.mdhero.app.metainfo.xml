@@ -42,6 +42,7 @@
     <binary>mdhero</binary>
   </provides>
   <releases>
+    <release version="0.2.13" date="2026-12-25"/>
     <release version="0.2.12" date="2026-12-06"/>
   </releases>
   <content_rating type="oars-1.1"/>

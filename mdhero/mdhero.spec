@@ -4,8 +4,8 @@
 # rpmfission-srpm-requires: cargo pnpm
 
 Name:           mdhero
-Version:        0.2.12
-Release:        2%{?dist}
+Version:        0.2.13
+Release:        1%{?dist}
 Summary:        Markdown viewer and lightweight editor
 
 # mdhero itself is MIT. The rest covers the bundled crates, as printed by
@@ -107,6 +107,9 @@ cd src-tauri
 %{_metainfodir}/com.mdhero.app.metainfo.xml
 
 %changelog
+* Sat Dec 26 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.13-1
+- Update to 0.2.13
+
 * Sun Dec 20 2026 Martin Rixham <martin.rixham@gmail.com> - 0.2.12-2
 - Add AppStream metadata, so that software centres show the application
 

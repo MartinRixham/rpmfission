@@ -16,7 +16,7 @@
 %undefine _debugsource_packages
 
 Name:           %{pypi_name}
-Version:        1.5.2
+Version:        1.5.3
 Release:        1%{?dist}
 Summary:        Python bindings for whisper.cpp, accelerated with Vulkan
 
@@ -95,14 +95,18 @@ rm %{buildroot}%{_bindir}/pwcpp-{assistant,gui,livestream,recording}
 
 %check
 %pyproject_check_import -e 'pywhispercpp.examples*'
-# The other tests download models
-%pytest -v tests/test_c_api.py
+# test_model.py and test_segfault.py download models, and test_load_audio.py
+# needs ffmpeg
+%pytest -v tests/test_c_api.py tests/test_utils.py
 
 %files -n python3-%{pypi_name} -f %{pyproject_files}
 %doc README.md
 %{_bindir}/pwcpp
 
 %changelog
+* Sat Dec 26 2026 Martin Rixham <martin.rixham@gmail.com> - 1.5.3-1
+- Update to 1.5.3
+
 * Mon Nov 30 2026 Martin Rixham <martin.rixham@gmail.com> - 1.5.2-1
 - Update to 1.5.2
 - Build from the GitHub tag, as 1.5.2 is not on PyPI

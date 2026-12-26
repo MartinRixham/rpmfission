@@ -1,7 +1,7 @@
 diff -ruN a/src/lib/components/SettingsDialog.svelte b/src/lib/components/SettingsDialog.svelte
 --- a/src/lib/components/SettingsDialog.svelte
 +++ b/src/lib/components/SettingsDialog.svelte
-@@ -163,19 +163,6 @@
+@@ -190,19 +190,6 @@
                class="setting-switch"
              />
            </label>
@@ -49,8 +49,8 @@ diff -ruN a/src-tauri/capabilities/desktop.json b/src-tauri/capabilities/desktop
 diff -ruN a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
 --- a/src-tauri/src/lib.rs
 +++ b/src-tauri/src/lib.rs
-@@ -113,7 +113,6 @@
-     builder
+@@ -127,7 +127,6 @@
+     let app = builder
          .plugin(tauri_plugin_window_state::Builder::default().build())
          .plugin(tauri_plugin_process::init())
 -        .plugin(tauri_plugin_updater::Builder::new().build())
