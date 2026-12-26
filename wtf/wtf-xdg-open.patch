@@ -1,0 +1,37 @@
+Files open with the openFileUtil setting, by default macOS's "open", which
+Fedora does not have, and the failure is not shown. Default to xdg-open, as
+wtfutil does for URLs on Linux.
+
+--- a/app/wtf_app.go
++++ b/app/wtf_app.go
+@@ -220,7 +220,7 @@
+ 				config := cfg.LoadWtfConfigFile(wtfApp.configFilePath)
+ 				newApp := NewWtfApp(wtfApp.TViewApp, config, wtfApp.configFilePath)
+ 				openURLUtil := utils.ToStrs(config.UList("wtf.openUrlUtil", []interface{}{}))
+-				utils.Init(config.UString("wtf.openFileUtil", "open"), openURLUtil)
++				utils.Init(config.UString("wtf.openFileUtil", "xdg-open"), openURLUtil)
+ 
+ 				newApp.Start()
+ 			case err := <-watch.Error:
+--- a/main.go
++++ b/main.go
+@@ -42,7 +42,7 @@
+ 		defer profile.Start(profile.MemProfile).Stop()
+ 	}
+ 
+-	openFileUtil := config.UString("wtf.openFileUtil", "open")
++	openFileUtil := config.UString("wtf.openFileUtil", "xdg-open")
+ 	openURLUtil := utils.ToStrs(config.UList("wtf.openUrlUtil", []interface{}{}))
+ 	utils.Init(openFileUtil, openURLUtil)
+ 
+--- a/utils/init.go
++++ b/utils/init.go
+@@ -1,7 +1,7 @@
+ package utils
+ 
+ // OpenFileUtil defines the system utility to use to open files
+-var OpenFileUtil = "open"
++var OpenFileUtil = "xdg-open"
+ var OpenUrlUtil = []string{}
+ 
+ // Init initializes global settings in the wtf package

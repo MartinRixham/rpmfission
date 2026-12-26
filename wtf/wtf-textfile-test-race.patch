@@ -1,0 +1,15 @@
+The test changes the watched file at once, usually before the watcher, which
+polls every 100 ms from a goroutine, has recorded it, so that the change is
+never seen. Wait before the change.
+
+--- a/modules/textfile/widget_test.go
++++ b/modules/textfile/widget_test.go
+@@ -218,6 +218,8 @@
+ 
+ 	// Modify the watched file to trigger the watcher's write-event branch,
+ 	// which should cause an automatic Refresh() and a second redraw signal.
++	// Let the watcher, which starts in the background, record the file first
++	time.Sleep(500 * time.Millisecond)
+ 	err = os.WriteFile(path, []byte("updated contents"), 0644)
+ 	assert.NoError(t, err)
+ 

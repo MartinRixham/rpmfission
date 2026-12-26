@@ -62,6 +62,7 @@ which Fedora builds for x86_64 only.
 | [tuxtalk](tuxtalk/tuxtalk.spec) (voice dictation, built from source to run on whisper.cpp alone) | https://github.com/ronb1964/TuxTalk |
 | [video-drivers](video-drivers/video-drivers.spec) | (metapackages) |
 | [whisper](whisper/whisper.spec) (whisper.cpp, accelerated with Vulkan) | https://github.com/ggml-org/whisper.cpp |
+| [wtf](wtf/wtf.spec) (information dashboard for the terminal; the command is `wtfutil`) | https://github.com/wtfutil/wtf |
 | [x264](x264/x264.spec) | https://code.videolan.org/videolan/x264 |
 | [x265](x265/x265.spec) | https://bitbucket.org/multicoreware/x265_git |
 | [yazi](yazi/yazi.spec) | https://github.com/sxyazi/yazi |
@@ -401,7 +402,7 @@ without changes:
   older version of that Fedora package than the spec's. The build already
   published for the release stays until Fedora catches up.
 - `<name>/sources.sh`: an optional hook that generates sources that cannot be
-  downloaded, such as vendored Rust crates or node_modules. It runs in a
+  downloaded, such as vendored Rust crates, Go modules or node_modules. It runs in a
   directory that already holds the spec's downloaded sources.
 - `# rpmfission-srpm-requires: <package>...`: spec comments naming the
   packages the hook needs, such as `cargo`, `git-core` or `pnpm`. Only

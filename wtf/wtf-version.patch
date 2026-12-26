@@ -1,0 +1,46 @@
+Go reports a version only for builds from a git checkout or a module proxy.
+Built from the release tarball, wtfutil calls itself "(devel)" and
+"an unofficial release". Take the version from the linker instead.
+
+--- a/app/widget_maker.go
++++ b/app/widget_maker.go
+@@ -6,6 +6,7 @@
+ 
+ 	"github.com/olebedev/config"
+ 	"github.com/rivo/tview"
++	"github.com/wtfutil/wtf/cfg"
+ 	"github.com/wtfutil/wtf/modules/airbrake"
+ 	"github.com/wtfutil/wtf/modules/asana"
+ 	"github.com/wtfutil/wtf/modules/azuredevops"
+@@ -401,6 +402,10 @@
+ // buildVersion returns the module version reported by the Go build system,
+ // falling back to "unknown" when build info is unavailable (e.g. `go run`).
+ func buildVersion() string {
++	if cfg.Version != "" {
++		return cfg.Version
++	}
++
+ 	info, ok := debug.ReadBuildInfo()
+ 	if !ok {
+ 		return "unknown"
+--- /dev/null
++++ b/cfg/version.go
+@@ -0,0 +1,5 @@
++package cfg
++
++// Version is the packaged version, set at link time. When empty, the version
++// is the one the Go build system reports.
++var Version string
+--- a/flags/flags.go
++++ b/flags/flags.go
+@@ -62,6 +62,10 @@
+ 	}
+ 
+ 	if flags.HasVersion() {
++		if cfg.Version != "" {
++			fmt.Printf("WTF %s\n", cfg.Version)
++			os.Exit(0)
++		}
+ 
+ 		info, ok := debug.ReadBuildInfo()
+ 		if !ok {
