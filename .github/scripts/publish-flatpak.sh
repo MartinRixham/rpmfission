@@ -7,7 +7,8 @@
 # flatpak.yml builds them. One without a bundle keeps its published build.
 #
 # The apps are those with a manifest in the checkout, <package>/flatpak/<app>.yml,
-# next to which <app>.metainfo.xml gives the app's name.
+# next to which <app>.metainfo.xml gives the app's name. A published app without
+# one is removed, with its .flatpakref.
 #
 # Environment: REPO_URL, REPO_NAME, and GPG_KEY (fingerprint of a secret key in
 # the gpg keyring, without a passphrase), which signs the commits and summary.
@@ -52,6 +53,17 @@ mkdir -p "$repo"/{extensions,objects,refs/{heads,mirrors,remotes},state,tmp/cach
 
 for file in "${files[@]}"; do
     flatpak build-import-bundle --no-update-summary --gpg-sign="$GPG_KEY" "$repo" "$file"
+done
+for ref in "$repo"/refs/heads/app/*; do
+    app=$(basename "$ref")
+    manifests=("$root"/*/flatpak/"$app".yml)
+    [ ${#manifests[@]} -eq 0 ] || continue
+    echo "Removing $app, which has no manifest"
+    ostree refs --repo="$repo" --delete "app/$app"
+done
+for ref in "$site"/*.flatpakref; do
+    manifests=("$root/$(basename "$ref" .flatpakref)"/flatpak/*.yml)
+    [ ${#manifests[@]} -gt 0 ] || rm "$ref"
 done
 flatpak build-update-repo --title="$REPO_NAME" --default-branch="$branch" \
     --gpg-sign="$GPG_KEY" --generate-static-deltas --prune --prune-depth=0 "$repo"
