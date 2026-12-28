@@ -79,6 +79,7 @@ logged '[engine.service_destinations.local]'
 logged '/etc/profile.d/zellij-toolbox.sh'
 logged "<sh><$STUB_DIR/podman/podman.sock>"
 logged 'dnf -y install podman-remote zellij'
+logged 'install_weak_deps=False install systemd polkit'
 logged 'addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo'
 logged 'systemctl --user enable --now podman.socket'
 logged '<rename><zellij-toolbox-setup><zellij-toolbox>'
@@ -90,6 +91,7 @@ run || fail "a later start failed"
 grep -q '^<create>' "$STUB_DIR/log" && fail "the container was created again"
 logged '<toolbox><run><--container><zellij-toolbox><sudo><sh><-c>'
 logged '<exec><--user><tester>'
+logged '[ ! -x /usr/bin/systemctl ]'
 logged 'container= prompt_default_setup_checked'
 logged 'PROMPT_USERHOST=${PROMPT_USERHOST//\\h/fedora}'
 logged '<TERM=foot>'

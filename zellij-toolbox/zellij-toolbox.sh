@@ -16,6 +16,11 @@
 # connection "local" is the same socket, for what only looks at podman's
 # connections, such as podman-tui.
 #
+# systemctl, journalctl and the like in it are clients of the host's systemd,
+# through the sockets Toolbx shares. The image does not have them. They work as
+# the user, not with sudo: the container's root is not the host's, so polkit asks
+# for the password instead.
+#
 # To start over with a new container: podman rm -f zellij-toolbox
 set -euo pipefail
 
@@ -60,6 +65,9 @@ ln -sfn /run/host/etc/profile.d/bash-color-prompt.sh /etc/profile.d/bash-color-p
 # The repository zellij comes from
 dnf config-manager addrepo --from-repofile=https://martinrixham.github.io/rpmfission/rpmfission.repo
 dnf -y install podman-remote zellij
+# Clients of the host'"'"'s systemd, and polkit for pkttyagent, which asks for the
+# password. The weak dependencies are services, such as systemd-resolved.
+dnf -y --setopt=install_weak_deps=False install systemd polkit
 ln -sfn /usr/bin/podman-remote /usr/local/bin/podman
 # Not with "podman system connection add", which writes to the shared home
 mkdir -p /etc/containers/containers.conf.d
@@ -85,6 +93,12 @@ if [ -L /usr/local/bin/zellij ]; then
     rm -f /usr/local/bin/zellij
 fi
 [ ! -L /etc/zellij ] || rm -f /etc/zellij
+# Containers from before 1.0-3 may not have these. zellij starts without them.
+if [ ! -x /usr/bin/systemctl ] || [ ! -x /usr/bin/pkttyagent ]; then
+    echo "Installing systemctl in the container..."
+    dnf -y --setopt=install_weak_deps=False install systemd polkit ||
+        echo "zellij-toolbox: could not install systemctl in the container" >&2
+fi
 # -e fails for a link to a prompt the host does not have. It is removed first, as
 # writing to it would write to the host.
 prompt=/etc/profile.d/bash-color-prompt.sh

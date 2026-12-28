@@ -200,6 +200,17 @@ and the user's `podman.socket`, which the first start enables. It is also
 podman's connection `local`, which `podman-tui` needs. Paths in `-v` are the
 host's.
 
+`systemctl`, `journalctl`, `systemd-run` and the like in the container are
+clients of the host's systemd. Use them without `sudo`, as the container's root
+is not the host's; what needs privileges asks for the host's password. Units in
+`~/.config/systemd/user` are shared, but paths in units are the host's.
+`journalctl` shows only the user's own messages, as the host's groups do not
+reach the container. For the system's, run it on the host:
+
+```sh
+systemd-run --user --quiet --wait --pipe journalctl -b --no-pager
+```
+
 The container keeps its Fedora release and what is installed in it. To replace
 it with a new one, which ends the sessions running in it:
 

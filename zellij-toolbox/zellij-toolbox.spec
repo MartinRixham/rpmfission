@@ -6,7 +6,7 @@
 Name:           zellij-toolbox
 # Its own, not zellij's. It was a subpackage of zellij up to 0.46.1-9.
 Version:        1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Zellij in a Toolbx container, with a desktop entry
 
 License:        MIT
@@ -45,7 +45,7 @@ Requires:       droid-sans-mono-nerd-fonts
 %description
 Runs zellij in a Toolbx container, zellij-toolbox, created on first use from
 the latest fedora-toolbox image, which toolbox enter can also use, with the
-host's prompt. podman in the container is a client of the host's.
+host's prompt. podman and systemctl in the container are clients of the host's.
 
 Also has a desktop entry that starts it, and zellij's system-wide config.
 
@@ -79,6 +79,9 @@ bash -n %{buildroot}%{_bindir}/zellij-toolbox
 %config(noreplace) %{_sysconfdir}/zellij/config.kdl
 
 %changelog
+* Mon Dec 28 2026 Martin Rixham <martin.rixham@gmail.com> - 1.0-3
+- Install systemctl and journalctl in the container, for the host's systemd
+
 * Wed Dec 23 2026 Martin Rixham <martin.rixham@gmail.com> - 1.0-2
 - Have fedora as the host in the container's prompt, rather than toolbx
 
