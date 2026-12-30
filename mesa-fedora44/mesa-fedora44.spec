@@ -2,8 +2,10 @@
 # Apple Silicon: it ignored the plane offsets of imported dmabufs, so video
 # frames from the Apple video decoder, whose planes are padded to the
 # macroblock size, showed a green band and misplaced colour in GTK's Vulkan
-# renderer (GNOME's video player). hk-explicit-plane-offsets.patch; not yet
-# upstream.
+# renderer (GNOME's video player). Mesa 26.3.3 has a narrower fix, which
+# hk-explicit-plane-offsets.patch replaces: upstream's ignores the offset the
+# memory is bound at, disjoint images, and the padding in the image's memory
+# requirements and subresource layout.
 #
 # This is Fedora's spec from the f44 branch, with the patch, an rpmfission
 # Release and changelog in place of %%autorelease and %%autochangelog (which
@@ -101,9 +103,9 @@
 
 Name:           mesa
 Summary:        Mesa graphics libraries
-Version:        26.3.2
+Version:        26.3.3
 # rpmfission: suffix, newer than Fedora's build of the same Release
-Release:        3%{?dist}.1
+Release:        1%{?dist}.1
 License:        MIT AND BSD-3-Clause AND SGI-B-2.0
 URL:            https://mesa3d.org
 
@@ -152,10 +154,6 @@ Source15:       https://crates.io/api/v1/crates/rustc-hash/%{rustc_hash_ver}/dow
 BuildRequires:  pkgconfig(libdisplay-info)
 BuildRequires:  pkgconfig(wayland-protocols) >= 1.49
 %endif
-
-# meson: check TLSDESC support with a shared library
-# https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/45593
-Patch0:         0001-meson-check-TLSDESC-support-with-a-shared-library.patch
 
 BuildRequires:  meson
 BuildRequires:  gcc
@@ -797,6 +795,14 @@ ln -s libGLX_mesa.so.0 %{buildroot}%{_libdir}/libGLX_system.so.0
 
 %changelog
 # rpmfission: Fedora's changelog is made from its dist-git history
+* Wed Dec 30 2026 Martin Rixham <martin.rixham@gmail.com> - 26.3.3-1.1
+- Honeykrisp: honour the plane offsets of imported dmabufs, which fixes video
+  from the Apple video decoder in GTK's Vulkan renderer
+- Build for aarch64 only
+- Rebase that fix on Mesa's own, narrower one
+- Drop the TLSDESC patch, now in Mesa
+- Fedora's 26.3.3-1 otherwise
+
 * Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 26.3.2-3.1
 - Honeykrisp: honour the plane offsets of imported dmabufs, which fixes video
   from the Apple video decoder in GTK's Vulkan renderer

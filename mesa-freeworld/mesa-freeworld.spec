@@ -24,7 +24,7 @@
 %global _lto_cflags %{nil}
 
 Name:           mesa-freeworld
-Version:        26.3.2
+Version:        26.3.3
 Release:        1%{?dist}
 Summary:        Mesa VA-API drivers with all video codecs
 
@@ -215,6 +215,9 @@ fi
 %{_libdir}/dri-freeworld/virtio_gpu_drv_video.so
 
 %changelog
+* Wed Dec 30 2026 Martin Rixham <martin.rixham@gmail.com> - 26.3.3-1
+- Update to 26.3.3 upstream release
+
 * Wed Dec 16 2026 Martin Rixham <martin.rixham@gmail.com> - 26.3.2-1
 - Update to 26.3.2 upstream release
 
