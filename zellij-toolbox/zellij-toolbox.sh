@@ -21,6 +21,8 @@
 # the user, not with sudo: the container's root is not the host's, so polkit asks
 # for the password instead.
 #
+# flatpak in it runs the host's, through flatpak-spawn, which the image has.
+#
 # To start over with a new container: podman rm -f zellij-toolbox
 set -euo pipefail
 
@@ -98,6 +100,19 @@ if [ ! -x /usr/bin/systemctl ] || [ ! -x /usr/bin/pkttyagent ]; then
     echo "Installing systemctl in the container..."
     dnf -y --setopt=install_weak_deps=False install systemd polkit ||
         echo "zellij-toolbox: could not install systemctl in the container" >&2
+fi
+# The host'"'"'s flatpak, unless the container has its own
+flatpak=/usr/local/bin/flatpak
+if [ ! -e "$flatpak" ] && [ ! -L "$flatpak" ]; then
+    cat > "$flatpak" <<\EOF
+#!/bin/sh
+# From zellij-toolbox: runs the flatpak of the host
+[ ! -x /usr/bin/flatpak ] || exec /usr/bin/flatpak "$@"
+# flatpak-spawn fails in a directory the host does not have
+[ -d "/run/host$PWD" ] || cd
+exec flatpak-spawn --host flatpak "$@"
+EOF
+    chmod 755 "$flatpak"
 fi
 # -e fails for a link to a prompt the host does not have. It is removed first, as
 # writing to it would write to the host.

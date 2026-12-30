@@ -92,6 +92,7 @@ grep -q '^<create>' "$STUB_DIR/log" && fail "the container was created again"
 logged '<toolbox><run><--container><zellij-toolbox><sudo><sh><-c>'
 logged '<exec><--user><tester>'
 logged '[ ! -x /usr/bin/systemctl ]'
+logged 'exec flatpak-spawn --host flatpak "$@"'
 logged 'container= prompt_default_setup_checked'
 logged 'PROMPT_USERHOST=${PROMPT_USERHOST//\\h/fedora}'
 logged '<TERM=foot>'

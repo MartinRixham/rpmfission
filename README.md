@@ -211,6 +211,10 @@ reach the container. For the system's, run it on the host:
 systemd-run --user --quiet --wait --pipe journalctl -b --no-pager
 ```
 
+`flatpak` in the container runs the host's, so `flatpak update` updates the
+host's apps. Use it without `sudo` too. Paths given to it are the host's. If
+`flatpak` is installed in the container, that is used instead.
+
 The container keeps its Fedora release and what is installed in it. To replace
 it with a new one, which ends the sessions running in it:
 
