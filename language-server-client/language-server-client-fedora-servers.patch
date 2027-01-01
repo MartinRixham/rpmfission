@@ -1,0 +1,17 @@
+Leave out Node.js and the language servers that Fedora has, which lsc runs from
+the PATH if it does not have its own.
+
+--- a/language-server/meson.build
++++ b/language-server/meson.build
+@@ -16,10 +16,6 @@
+ foreach server : ['bash-language-server', 'pyright', 'vscode-css', 'vscode-json']
+   subproject(server)
+ endforeach
+-foreach program : ['node', 'rust-analyzer', 'shellcheck', 'typescript']
++foreach program : ['typescript']
+   subproject(program + '-' + arch)
+ endforeach
+-# It is not published for Arm.
+-if arch == 'x86_64'
+-  subproject('clangd-x86_64')
+-endif

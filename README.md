@@ -48,6 +48,7 @@ which Fedora builds for x86_64 only.
 | [gmail-mailto](gmail-mailto/gmail-mailto.spec) (Gmail as the mail app for `mailto:` links) | (this repository) |
 | [gstreamer1-plugins-bad-free](gstreamer1-plugins-bad-free/gstreamer1-plugins-bad-free.spec) (Fedora's, with a fix) | https://gstreamer.freedesktop.org/ |
 | [intel-media-driver](intel-media-driver/intel-media-driver.spec) | https://github.com/intel/media-driver |
+| [language-server-client](language-server-client/language-server-client.spec) (code editor that uses language servers; the command is `lsc`) | https://github.com/martinrixham/language-server-client |
 | [mdhero](mdhero/mdhero.spec) (Markdown viewer and editor; dnf updates it, so its own update check is dropped) | https://github.com/vaibhav-kakde-in/mdhero |
 | [mesa](mesa/mesa.spec) (Fedora's, with a fix; [mesa-fedora44](mesa-fedora44/mesa-fedora44.spec) for Fedora 44) | https://mesa3d.org/ |
 | [mesa-freeworld](mesa-freeworld/mesa-freeworld.spec) | https://mesa3d.org/ |
@@ -347,6 +348,40 @@ download llama.cpp's own build of its server when they are turned on.
 A new version of TuxTalk can move to another whisper.cpp, which the build
 checks: set `whisper_cpp_version` in its spec to match.
 
+### Language Server Client
+
+`language-server-client` is a code editor, whose command is `lsc`:
+
+```sh
+sudo dnf install language-server-client
+```
+
+It comes with the language servers that Fedora does not have: TypeScript's,
+Pyright, bash-language-server, and Visual Studio Code's for JSON, CSS and SCSS.
+These, and Tree-sitter's grammars, are not built from source, but are the files
+their own projects publish, at the versions and checksums upstream pins. They run
+on Fedora's Node.js, but for TypeScript's, which is a program.
+
+For C, C++ and Rust it uses Fedora's `clang-tools-extra` and `rust-analyzer`, and
+`ShellCheck` for shell scripts, which dnf installs with it by default. For Go,
+install `gopls`.
+
+#### As a Flatpak
+
+It is also a Flatpak, for x86_64 and aarch64:
+
+```sh
+flatpak install https://martinrixham.github.io/rpmfission/language-server-client.flatpakref
+```
+
+It has all the servers that upstream includes, and Node.js: on aarch64 that is all
+but `clangd`, which it takes from the host, as it does `gopls`. Rust needs Cargo on
+the host.
+
+It is not sandboxed: it runs the servers on the host, where the compilers and
+packages are that your code needs, for which it has permission to run any command
+there.
+
 ### MDHero as a Flatpak
 
 `mdhero` is also a Flatpak, for x86_64 and aarch64:
@@ -514,13 +549,15 @@ through `qemu-user-static`, but slowly.
   `podman build --build-arg FEDORA_RELEASE=45 -t silverblue silverblue && podman run --rm -v ./silverblue/test.sh:/test.sh:ro,z silverblue /test.sh`.
 - A package's Flatpak (`<name>/flatpak/`, built by
   `.github/workflows/flatpak.yml`) is built when the package's directory
-  changes. `zellij-toolbox`, `mdhero` and `gmail-mailto` have one.
+  changes. `zellij-toolbox`, `mdhero`, `gmail-mailto` and `language-server-client`
+  have one.
   `zellij-toolbox/flatpak/test.sh` installs it and runs its launcher on a terminal with
   podman stubbed, checking that resizes reach podman, which `flatpak-spawn` does
   not pass on itself. It cannot test foot's window. `mdhero/flatpak/test.sh` opens
   documents in the app on a virtual display. `gmail-mailto/flatpak/test.sh`
   opens a `mailto:` link with the portal stubbed, checking the link that reaches
-  it. Only `main` publishes
+  it. `language-server-client/flatpak/test.sh` runs each language server from the
+  sandbox and opens the window on a virtual display. Only `main` publishes
   (`.github/scripts/publish-flatpak.sh`), to a Flatpak repository in `flatpak/`
   on `gh-pages`, signed with the RPM signing key. Only the newest build is kept, and an app
   whose manifest is gone is removed.
@@ -562,11 +599,22 @@ The manifest's pnpm, and its Node.js, are not checked, and are updated by hand.
 gmail-mailto's Flatpak, in `gmail-mailto/flatpak/`, is built from the package's own
 files. The version in its metainfo is updated with its spec.
 
+language-server-client comes with Prakriti, a git submodule of lsc's:
+`prakriti_version` in its spec follows lsc's, and `sources.sh` fails until it does.
+Its Flatpak, in `language-server-client/flatpak/`, is updated with its spec: the
+versions and checksums of both are in the manifest too, and lsc's version in the
+metainfo, which the package uses as well. After a change of version, unpack lsc's
+source and run:
+
+```sh
+language-server-client/flatpak/deps.py <lsc source>
+```
+
 Keep the Flatpaks' runtimes aligned, so that installing several costs little
 extra disk space: either use the same runtime and version, or runtimes built on
 the same Freedesktop release, whose identical files OSTree stores only once.
-MDHero's GNOME 51 and Zellij's and gmail-mailto's Freedesktop 26.08 are aligned in the second way,
-so move both together.
+MDHero's and language-server-client's GNOME 51, and Zellij's and gmail-mailto's
+Freedesktop 26.08, are aligned in the second way, so move them together.
 
 A spec that carries Fedora's patches for a package names it on a
 `# rpmfission-fedora-patches: <package>` line. The same workflow compares the

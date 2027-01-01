@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.martinrixham.lsc</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Language Server Client</name>
+  <summary>Edit code with the help of language servers</summary>
+  <developer id="io.github.martinrixham">
+    <name>Martin Rixham</name>
+  </developer>
+  <description>
+    <p>
+      Language Server Client is a code editor. It opens a folder, and comes with
+      language servers for many languages.
+    </p>
+    <ul>
+      <li>Errors and warnings, underlined as you type</li>
+      <li>Go to where a symbol is defined, or find where it is used</li>
+      <li>Colours for more than twenty languages, by their syntax</li>
+      <li>What has changed since the last Git commit, in the files and the code</li>
+      <li>Search in the whole folder</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.martinrixham.lsc.desktop</launchable>
+  <url type="homepage">https://github.com/MartinRixham/language-server-client</url>
+  <url type="bugtracker">https://github.com/MartinRixham/language-server-client/issues</url>
+  <url type="vcs-browser">https://github.com/MartinRixham/language-server-client</url>
+  <provides>
+    <binary>lsc</binary>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2027-01-01"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>
