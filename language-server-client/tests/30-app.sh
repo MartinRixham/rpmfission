@@ -8,6 +8,15 @@ dnf -y -q install --setopt=install_weak_deps=False language-server-client \
     cargo clang-tools-extra git-core rust-analyzer ShellCheck \
     dbus-daemon glib2 shadow-utils util-linux xorg-x11-server-Xvfb > /dev/null
 
+# WebKit sandboxes its processes with bubblewrap, which needs user namespaces.
+# GitHub's aarch64 runner is Ubuntu 24.04, whose AppArmor denies them to users
+# other than root. The setting is the runner's own, so not changed elsewhere
+userns=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ -e "$userns" ]; then
+    echo "AppArmor's restriction of user namespaces was $(cat "$userns"); turning it off"
+    echo 0 > "$userns"
+fi
+
 id tester > /dev/null 2>&1 || useradd -m tester
 mkdir "$WORKDIR/run" "$WORKDIR/folders"
 cp "$(dirname "$0")"/{servers.js,window.sh} "$WORKDIR/"
