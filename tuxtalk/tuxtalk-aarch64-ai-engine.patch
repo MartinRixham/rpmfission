@@ -1,7 +1,7 @@
-diff --git a/src/tuxtalk/ai_download.py b/src/tuxtalk/ai_download.py
-index 6f35568..34386d8 100644
---- a/src/tuxtalk/ai_download.py
-+++ b/src/tuxtalk/ai_download.py
+diff --git a/src/tuxtalk/ai/download.py b/src/tuxtalk/ai/download.py
+index 202ce4b..f12fec8 100644
+--- a/src/tuxtalk/ai/download.py
++++ b/src/tuxtalk/ai/download.py
 @@ -9,6 +9,7 @@ runs them.
  """
  import math
@@ -9,8 +9,8 @@ index 6f35568..34386d8 100644
 +import platform
  from dataclasses import dataclass
  
- from . import engine_process
-@@ -18,11 +19,13 @@ from .logger import setup_logger
+ from tuxtalk import engine_process
+@@ -18,11 +19,13 @@ from tuxtalk.logger import setup_logger
  logger = setup_logger(__name__)
  
  LLAMA_TAG = "b11200"

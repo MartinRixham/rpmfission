@@ -25,14 +25,18 @@ from importlib.metadata import version
 
 import sounddevice  # noqa: F401  (fails without PortAudio)
 from text_to_num import alpha2digit
-from tuxtalk import __version__, engine, file_transcribe, model_helper, whisper_vulkan
-from tuxtalk.installation import get_install_type
+from tuxtalk import __version__
+from tuxtalk.audio import voice_detector
+from tuxtalk.engines import file_transcribe, model_helper, whisper_vulkan
+from tuxtalk.install.installation import get_install_type
+from tuxtalk.service import engine
 from tuxtalk.settings_schema import Settings
 
 folder = sys.argv[1]
 assert __version__ == version("tuxtalk"), __version__
 assert get_install_type() == "system", get_install_type()
 assert whisper_vulkan.is_engine_installed("parakeet-v3")
+assert voice_detector.load()
 assert alpha2digit("twenty-five cats", "en") == "25 cats"
 
 assert not model_helper.is_model_cached_fast("tiny")

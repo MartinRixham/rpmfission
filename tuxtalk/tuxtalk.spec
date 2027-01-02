@@ -14,9 +14,13 @@
 # whisper.cpp (vulkan-engine-patches/ in its source), which add functions to
 # libparakeet and a key to whisper-server, and calls libparakeet's functions
 # as one version declares them. Keep whisper_cpp_version at the
-# ENGINE_VERSION of src/tuxtalk/whisper_vulkan.py; %%prep checks it.
+# ENGINE_VERSION of src/tuxtalk/engines/whisper_vulkan.py; %%prep checks it.
 
 %global whisper_cpp_version 1.9.5
+# The voice detector's model, which TuxTalk otherwise downloads on first start:
+# keep it at the MODEL_URL of src/tuxtalk/audio/voice_detector.py; %%prep checks
+# its checksum
+%global silero_vad_commit 5cd7945676eb32225748052e2e6a0580e4686a08
 # Private, as the whisper package's; tuxtalk-whisper-cpp.patch names it
 %global enginedir %{_libdir}/%{name}
 
@@ -29,7 +33,7 @@
 %global appid io.github.ronb1964.TuxTalk
 
 Name:           tuxtalk
-Version:        0.29.0
+Version:        0.30.0
 Release:        1%{?dist}
 Summary:        Offline voice dictation: hold a key, talk, and your words are typed
 
@@ -42,6 +46,7 @@ License:        MIT AND OFL-1.1 AND CC0-1.0 AND (MIT-0 OR Unlicense) AND (MIT OR
 URL:            https://github.com/ronb1964/TuxTalk
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        https://github.com/ggml-org/whisper.cpp/archive/v%{whisper_cpp_version}/whisper.cpp-%{whisper_cpp_version}.tar.gz
+Source2:        https://github.com/snakers4/silero-vad/raw/%{silero_vad_commit}/src/silero_vad/data/silero_vad_16k_op15.onnx
 
 # Use the package's whisper.cpp, and for the processor too; decode the files
 # to transcribe with the ffmpeg command instead of PyAV; offer Vulkan on
@@ -110,8 +115,10 @@ through Vulkan or on the processor. The models are downloaded on first start.
 
 %prep
 %autosetup -p1 -n TuxTalk-%{version} -a1
-grep -q '^ENGINE_VERSION = "%{whisper_cpp_version}"' src/tuxtalk/whisper_vulkan.py
-grep -q '"%{enginedir}"' src/tuxtalk/whisper_vulkan.py
+grep -q '^ENGINE_VERSION = "%{whisper_cpp_version}"' src/tuxtalk/engines/whisper_vulkan.py
+grep -q '"%{enginedir}"' src/tuxtalk/engines/whisper_vulkan.py
+install -pm 0644 %{SOURCE2} src/tuxtalk/models/silero_vad.onnx
+grep -q "^MODEL_SHA256 = \"$(sha256sum < %{SOURCE2} | cut -d' ' -f1)\"" src/tuxtalk/audio/voice_detector.py
 for patch in vulkan-engine-patches/*.patch; do
     patch -p1 --fuzz=0 -d whisper.cpp-%{whisper_cpp_version} < "$patch"
 done
@@ -174,14 +181,18 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{appid}.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{appid}.metainfo.xml
 # The rest of the modules need a display, a session bus or an audio device
 %pyproject_check_import -t
-%{py3_test_envvars} %{python3} -c 'import tuxtalk.whisper_vulkan, tuxtalk.model_helper, \
-    tuxtalk.parakeet_gpu, tuxtalk.parakeet_gpu_worker, tuxtalk.file_transcribe'
+%{py3_test_envvars} %{python3} -c 'import tuxtalk.engines.whisper_vulkan, \
+    tuxtalk.engines.model_helper, tuxtalk.engines.parakeet_gpu, tuxtalk.parakeet_gpu_worker, \
+    tuxtalk.engines.file_transcribe'
+# The voice detector loads its model from the package
+%{py3_test_envvars} %{python3} -c 'from tuxtalk.audio import voice_detector; \
+    assert voice_detector.load()'
 ls %{buildroot}%{enginedir}/libggml-cpu-*.so %{buildroot}%{enginedir}/libggml-vulkan.so
 # The functions TuxTalk's patches add, and what they promise of whisper-server,
 # which transcribes with a tiny test model
 nm -D %{buildroot}%{enginedir}/libparakeet.so | grep -w parakeet_set_word_boost
 nm -D %{buildroot}%{enginedir}/libparakeet.so | grep -w parakeet_set_held_pieces
-bash ./vulkan-engine-check.sh %{buildroot}%{enginedir} \
+bash ./scripts/vulkan-engine-check.sh %{buildroot}%{enginedir} \
     whisper.cpp-%{whisper_cpp_version}/models/for-tests-ggml-tiny.bin
 
 # TuxTalk's first run sets up a hotkey helper, with a systemd service, and
@@ -210,6 +221,10 @@ fi
 %{_metainfodir}/%{appid}.metainfo.xml
 
 %changelog
+* Sat Jan 02 2027 Martin Rixham - 0.30.0-1
+- Update to 0.30.0
+- Package the voice detector's model, no longer in TuxTalk's source
+
 * Tue Dec 22 2026 Martin Rixham - 0.29.0-1
 - Update to 0.29.0
 

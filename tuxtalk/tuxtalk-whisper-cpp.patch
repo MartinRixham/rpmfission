@@ -1,14 +1,14 @@
 diff --git a/pyproject.toml b/pyproject.toml
-index 248dbb0..586d760 100644
+index 8f91ab0..392b6d3 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -8,27 +8,13 @@ readme = "README.md"
- packages = [{ include = "tuxtalk", from = "src" }]
+@@ -11,27 +11,13 @@ packages = [{ include = "tuxtalk", from = "src" }]
+ include = [{ path = "src/tuxtalk/models/silero_vad.onnx", format = "wheel" }]
  
  [tool.poetry.dependencies]
 -python = ">=3.10,<3.15"  # Dev: 3.14 (Nobara 42), AppImage: 3.10 (Ubuntu 22.04)
 -faster-whisper = "*"
--# Optional Parakeet engine (parakeet_engine.py). Pure Python; runs on the
+-# Optional Parakeet engine (engines/parakeet_engine.py). Pure Python; runs on the
 -# onnxruntime that faster-whisper already pulls in, so it adds only a few MB.
 -onnx-asr = "^0.12"
 -# Named here so one lock installs on every supported Python: 1.24+ ships no
@@ -35,11 +35,11 @@ index 248dbb0..586d760 100644
  # "Write numbers as digits" (numbers.py): twenty-five -> 25 in eight languages.
  # A small Rust-built wheel (~380 KB) with wheels for every Python we support.
  text2num = "^3.1"
-diff --git a/src/tuxtalk/cuda_helper.py b/src/tuxtalk/cuda_helper.py
-index f4e2448..1f667f4 100644
---- a/src/tuxtalk/cuda_helper.py
-+++ b/src/tuxtalk/cuda_helper.py
-@@ -100,39 +100,9 @@ def pypis_ctranslate2() -> bool:
+diff --git a/src/tuxtalk/engines/cuda_helper.py b/src/tuxtalk/engines/cuda_helper.py
+index 80b5488..ef602c7 100644
+--- a/src/tuxtalk/engines/cuda_helper.py
++++ b/src/tuxtalk/engines/cuda_helper.py
+@@ -101,39 +101,9 @@ def pypis_ctranslate2() -> bool:
      return "manylinux" in wheel
  
  
@@ -81,34 +81,10 @@ index f4e2448..1f667f4 100644
  
  
  def _ctranslate2_key() -> list:
-diff --git a/src/tuxtalk/engine.py b/src/tuxtalk/engine.py
-index b6ea51c..a6e11b9 100644
---- a/src/tuxtalk/engine.py
-+++ b/src/tuxtalk/engine.py
-@@ -72,8 +72,8 @@ def _transcribe_vulkan(engine, audio_f32, language, limit_to, words_prompt, star
-     raw = engine.transcribe(audio_f32, language, prompt=words_prompt or None,
-                             limit_to=limit_to)
-     heard = getattr(raw, "language", None)
--    logger.info(f"TIMING: Transcription completed in {time.time() - started:.2f}s (Vulkan GPU)")
--    logger.info(f"Raw transcription (Vulkan GPU): {live.loggable(raw)}")
-+    logger.info(f"TIMING: Transcription completed in {time.time() - started:.2f}s (whisper.cpp)")
-+    logger.info(f"Raw transcription (whisper.cpp): {live.loggable(raw)}")
-     # whisper.cpp's no-speech score isn't reliable (0.90 on clear speech,
-     # 0.00 on silence, see whisper_vulkan.parse_result), so the voice
-     # detector's verdict on the recording stands in for it. With nobody
-@@ -114,7 +114,7 @@ def _transcribe_parakeet(engine, audio_f32, started, languages):
-     steer(engine, live.words)
-     keep_to(engine, languages)
-     raw = engine.recognize(audio_f32)
--    where = " on GPU" if isinstance(engine, ParakeetGpuModel) else ""
-+    where = " on GPU" if getattr(engine, "device_index", None) is not None else ""
-     logger.info(f"TIMING: Transcription completed in {time.time() - started:.2f}s "
-                 f"(Parakeet{where})")
-     logger.info(f"Raw transcription (Parakeet): {live.loggable(raw)}")
-diff --git a/src/tuxtalk/file_transcribe.py b/src/tuxtalk/file_transcribe.py
-index 024c642..9569856 100644
---- a/src/tuxtalk/file_transcribe.py
-+++ b/src/tuxtalk/file_transcribe.py
+diff --git a/src/tuxtalk/engines/file_transcribe.py b/src/tuxtalk/engines/file_transcribe.py
+index 5c46dca..eecd9c5 100644
+--- a/src/tuxtalk/engines/file_transcribe.py
++++ b/src/tuxtalk/engines/file_transcribe.py
 @@ -12,8 +12,7 @@ same device, so nothing new is downloaded.
  Every engine gets the same treatment, so progress, Cancel and the subtitle
  timing work alike for all of them:
@@ -127,7 +103,7 @@ index 024c642..9569856 100644
  from dataclasses import dataclass
  
  import numpy as np
-@@ -40,7 +40,7 @@ SAMPLE_RATE = 16000
+@@ -44,7 +44,7 @@ SAMPLE_RATE = 16000
  MIN_PIECE_S = 16
  MAX_PIECE_S = 30
  
@@ -136,7 +112,7 @@ index 024c642..9569856 100644
  # also has an "All files" choice.
  AUDIO_EXTENSIONS = ("mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "wma", "amr", "aiff")
  VIDEO_EXTENSIONS = ("mp4", "mkv", "webm", "mov", "avi", "m4v", "wmv", "flv", "3gp", "mpeg", "mpg",
-@@ -74,10 +74,10 @@ class Sound:
+@@ -78,10 +78,10 @@ class Sound:
  
  
  def decode(path) -> Sound:
@@ -149,7 +125,7 @@ index 024c642..9569856 100644
      except Exception as e:
          raise NoSound(tr("TuxTalk couldn't read the sound in this file ({error})").format(
              error=e)) from e
-@@ -88,72 +88,23 @@ def decode(path) -> Sound:
+@@ -92,72 +92,23 @@ def decode(path) -> Sound:
      return Sound(np.asarray(audio, dtype=np.float32), damaged)
  
  
@@ -239,15 +215,15 @@ index 024c642..9569856 100644
  
  
  # --- the engine ---------------------------------------------------------------------------
-@@ -265,19 +216,7 @@ def load_engine(cfg):
+@@ -277,19 +228,7 @@ def load_engine(cfg):
  
      if not is_model_cached_fast(name):
          raise NotDownloaded(missing)
 -    if device == "cuda":
 -        try:
--            from .cuda_helper import has_cuda_libraries
+-            from tuxtalk.engines.cuda_helper import has_cuda_libraries
 -            if has_cuda_libraries():
--                from .graphics_cards import cuda_index
+-                from tuxtalk.engines.cuda_preload import cuda_index
 -                model = whisper_model(name, device="cuda", compute_type="float16",
 -                                      device_index=cuda_index(cfg.graphics_card),
 -                                      local_files_only=True)
@@ -260,20 +236,82 @@ index 024c642..9569856 100644
  
  
  # --- transcribing ---------------------------------------------------------------------------
-diff --git a/src/tuxtalk/model_helper.py b/src/tuxtalk/model_helper.py
-index db3a0cd..ba569a7 100644
---- a/src/tuxtalk/model_helper.py
-+++ b/src/tuxtalk/model_helper.py
-@@ -11,7 +11,7 @@ from .hub_pins import SHA256 as _HUB_SHA256, revision as _revision
- from .i18n import tr
- from .logger import setup_logger
- from .recommend import model_title
--from .processor_cores import physical_cores
-+from .whisper_vulkan import MODEL_FILES as _MODEL_FILES, model_path as _model_path, model_repo
- from .parakeet_engine import (
-     PARAKEET_MODEL, cached_model_dir as _parakeet_cached_dir,
-     is_parakeet, load_parakeet_model,
-@@ -74,13 +74,10 @@ def load_model(model_name, device="cpu", compute_type="int8", device_index=0):
+diff --git a/src/tuxtalk/engines/model_download.py b/src/tuxtalk/engines/model_download.py
+index 21e55f1..da4bea6 100644
+--- a/src/tuxtalk/engines/model_download.py
++++ b/src/tuxtalk/engines/model_download.py
+@@ -15,7 +15,8 @@ from tuxtalk.engines import parakeet_ultra
+ from tuxtalk.engines.hub_pins import SHA256 as _HUB_SHA256, revision as _revision
+ from tuxtalk.i18n import ntr, tr
+ from tuxtalk.logger import setup_logger
+-from tuxtalk.engines.parakeet_name import PARAKEET_MODEL, is_parakeet
++from tuxtalk.engines.parakeet_name import is_parakeet
++from tuxtalk.engines.whisper_vulkan import MODEL_FILES as _MODEL_FILES, model_repo
+ 
+ logger = setup_logger(__name__)
+ 
+@@ -72,16 +73,8 @@ MODEL_REPOS = {
+ }
+ 
+ 
+-# What each model really downloads for the processor (and CUDA), in decimal
+-# MB as Hugging Face lists it, not its parameter count (tests/test_model_sizes.py).
+-MODEL_DISPLAY_SIZES = {
+-    "tiny": "78 MB",
+-    "base": "148 MB",
+-    "small": "486 MB",
+-    "medium": "1.5 GB",
+-    "large-v3": "3.1 GB",
+-    PARAKEET_MODEL: f"{round(sum(size for size, _ in parakeet_ultra.CPU_FILES.values()) / 1e6)} MB",
+-}
++# What each model downloads: the same file for the processor and Vulkan.
++MODEL_DISPLAY_SIZES = {name: size for name, (_file, size) in _MODEL_FILES.items()}
+ 
+ 
+ def _failure_text(error):
+@@ -433,6 +426,8 @@ def make_model_download_func(model_name, repo_id=None, only_files=None, force=Fa
+     over a cached copy that won't load."""
+     if is_parakeet(model_name) and repo_id is None:
+         return parakeet_ultra.make_download_func("cpu")
++    if repo_id is None and model_name in _MODEL_FILES:
++        repo_id, only_files = model_repo(model_name), (_MODEL_FILES[model_name][0],)
+ 
+     def download_func(progress_callback, cancel_event):
+         """Download model files to HF cache only. Returns True on success."""
+diff --git a/src/tuxtalk/engines/model_helper.py b/src/tuxtalk/engines/model_helper.py
+index c94b6e8..1b5e0bc 100644
+--- a/src/tuxtalk/engines/model_helper.py
++++ b/src/tuxtalk/engines/model_helper.py
+@@ -1,6 +1,5 @@
+ """Loading the speech models (Whisper and Parakeet), and the windows that
+ download one first (the fetching itself is model_download's)."""
+-import os
+ 
+ import gi
+ gi.require_version('Gtk', '3.0')
+@@ -8,20 +7,15 @@ from gi.repository import Gtk
+ from tuxtalk import download_utils
+ from tuxtalk.ui.download_progress_dialog import DownloadTask, run_downloads
+ from tuxtalk.ui.message_box import show_message
+-from tuxtalk.engines.hub_pins import revision as _revision
+ from tuxtalk.i18n import tr
+ from tuxtalk.logger import setup_logger
+ from tuxtalk.engines.model_download import (
+-    ESSENTIAL_MODEL_FILES,
+     MODEL_DISPLAY_SIZES,
+-    MODEL_REPOS,
+-    PREPROCESSOR_FILE,
+-    VOCABULARY_FILES,
+     make_model_download_func,
+ )
+ from tuxtalk.engines import recommend
+ from tuxtalk.engines.recommend import model_title
+-from tuxtalk.engines.processor_cores import physical_cores
++from tuxtalk.engines.whisper_vulkan import model_path as _model_path
+ from tuxtalk.engines.parakeet_engine import (cached_model_dir as _parakeet_cached_dir,
+                                              load_parakeet_model)
+ from tuxtalk.engines.parakeet_name import is_parakeet
+@@ -41,13 +35,10 @@ def load_model(model_name, device="cpu", compute_type="int8", device_index=0):
                           device_index=device_index)
  
  
@@ -286,31 +324,12 @@ index db3a0cd..ba569a7 100644
 -    return WhisperModel(model_name, revision=_revision(MODEL_REPOS.get(model_name)), **options)
 +def whisper_model(model_name, **_options):
 +    """whisper.cpp running *model_name* on the processor."""
-+    from .whisper_vulkan import VulkanWhisperModel
++    from tuxtalk.engines.whisper_vulkan import VulkanWhisperModel
 +    return VulkanWhisperModel(model_name, None)
  
  
- # Hugging Face repository for each Whisper model. Parakeet comes from
-@@ -94,16 +91,8 @@ MODEL_REPOS = {
- }
- 
- 
--# What each model really downloads for the processor (and CUDA), in decimal
--# MB as Hugging Face lists it, not its parameter count (tests/test_model_sizes.py).
--MODEL_DISPLAY_SIZES = {
--    "tiny": "78 MB",
--    "base": "148 MB",
--    "small": "486 MB",
--    "medium": "1.5 GB",
--    "large-v3": "3.1 GB",
--    PARAKEET_MODEL: "670 MB",
--}
-+# What each model downloads: the same file for the processor and Vulkan.
-+MODEL_DISPLAY_SIZES = {name: size for name, (_file, size) in _MODEL_FILES.items()}
- 
- 
  def out_of_memory(error) -> bool:
-@@ -138,20 +127,7 @@ def is_model_cached_fast(model_name):
+@@ -82,20 +73,7 @@ def is_model_cached_fast(model_name):
      cancelled partway reports False. Safe to call on every Apply/OK click."""
      if is_parakeet(model_name):
          return _parakeet_cached_dir() is not None
@@ -331,21 +350,12 @@ index db3a0cd..ba569a7 100644
 +    return _model_path(model_name) is not None
  
  
- def _failure_text(error):
-@@ -465,6 +441,8 @@ def make_model_download_func(model_name, repo_id=None, only_files=None, force=Fa
-     if is_parakeet(model_name) and repo_id is None:
-         from . import parakeet_ultra
-         return parakeet_ultra.make_download_func("cpu")
-+    if repo_id is None and model_name in _MODEL_FILES:
-+        repo_id, only_files = model_repo(model_name), (_MODEL_FILES[model_name][0],)
- 
-     def download_func(progress_callback, cancel_event):
-         """Download model files to HF cache only. Returns True on success."""
-diff --git a/src/tuxtalk/parakeet_engine.py b/src/tuxtalk/parakeet_engine.py
-index 04a5c66..2a97ad2 100644
---- a/src/tuxtalk/parakeet_engine.py
-+++ b/src/tuxtalk/parakeet_engine.py
-@@ -104,23 +104,10 @@ def effective_device(model_name, device) -> str:
+ def _confirm_download(parent, model_name):
+diff --git a/src/tuxtalk/engines/parakeet_engine.py b/src/tuxtalk/engines/parakeet_engine.py
+index 0f12ae5..b7ff896 100644
+--- a/src/tuxtalk/engines/parakeet_engine.py
++++ b/src/tuxtalk/engines/parakeet_engine.py
+@@ -76,23 +76,10 @@ def _hand(model, setter, value, what):
  
  
  def cached_model_dir():
@@ -356,11 +366,11 @@ index 04a5c66..2a97ad2 100644
 -    Both downloads put a file in place only once it has fully arrived, so a
 -    cancelled download reports None.
 -    """
--    from . import parakeet_ultra
+-    from tuxtalk.engines import parakeet_ultra
 -    ultra = parakeet_ultra.cpu_dir()
 -    if ultra is not None:
 -        return ultra
--    from .download_utils import cached_hub_file
+-    from tuxtalk.download_utils import cached_hub_file
 -    first = cached_hub_file(V3_REPO, V3_FILES[0])
 -    if first is None or any(cached_hub_file(V3_REPO, name) is None for name in V3_FILES[1:]):
 -        return None
@@ -368,12 +378,12 @@ index 04a5c66..2a97ad2 100644
 -    return os.path.dirname(first)
 +    """The downloaded Parakeet, or None: whisper.cpp's file, which the
 +    processor runs as the graphics chip does."""
-+    from . import whisper_vulkan
++    from tuxtalk.engines import whisper_vulkan
 +    return whisper_vulkan.model_path(PARAKEET_MODEL)
  
  
  class ParakeetModel:
-@@ -262,8 +249,7 @@ def load_parakeet_model():
+@@ -236,8 +223,7 @@ def load_parakeet_model():
      Raises FileNotFoundError if it has not been downloaded, so the caller can
      offer the download instead of failing mysteriously inside onnx-asr.
      """
@@ -383,13 +393,13 @@ index 04a5c66..2a97ad2 100644
          raise FileNotFoundError("Parakeet model has not been downloaded")
 -    logger.info(f"Loading Parakeet from {model_dir}")
 -    return ParakeetModel(model_dir)
-+    from .parakeet_gpu import ParakeetGpuModel
++    from tuxtalk.engines.parakeet_gpu import ParakeetGpuModel
 +    return ParakeetGpuModel(None)
-diff --git a/src/tuxtalk/parakeet_gpu.py b/src/tuxtalk/parakeet_gpu.py
-index 95575a7..428f423 100644
---- a/src/tuxtalk/parakeet_gpu.py
-+++ b/src/tuxtalk/parakeet_gpu.py
-@@ -53,7 +53,8 @@ MIN_PIECE_S = 60
+diff --git a/src/tuxtalk/engines/parakeet_gpu.py b/src/tuxtalk/engines/parakeet_gpu.py
+index acfec3e..f5b0aff 100644
+--- a/src/tuxtalk/engines/parakeet_gpu.py
++++ b/src/tuxtalk/engines/parakeet_gpu.py
+@@ -54,7 +54,8 @@ MIN_PIECE_S = 60
  
  
  class ParakeetGpuModel:
@@ -399,9 +409,9 @@ index 95575a7..428f423 100644
  
      Offers recognize(), like the processor's ParakeetModel, so the dictation
      code treats the two the same."""
-@@ -89,9 +90,11 @@ class ParakeetGpuModel:
+@@ -90,9 +91,11 @@ class ParakeetGpuModel:
          and the update after it removes the build the helper started from."""
-         from . import whisper_vulkan as wv
+         from tuxtalk.engines import whisper_vulkan as wv
          model = wv.model_path(PARAKEET_MODEL)
 -        logger.info(f"Parakeet on the graphics card from {os.path.basename(model)}")
 +        where = "processor" if self.device_index is None else "graphics card"
@@ -413,7 +423,7 @@ index 95575a7..428f423 100644
          return engine_process.parent_death_command(command)[0]     # its own environment
  
      def _start(self):
-@@ -262,6 +265,9 @@ class ParakeetGpuModel:
+@@ -263,6 +266,9 @@ class ParakeetGpuModel:
                      except Exception as e:
                          logger.warning(f"Parakeet on the graphics chip failed (try {attempt}): {e}")
                          self._stop()
@@ -423,33 +433,10 @@ index 95575a7..428f423 100644
                  # Twice in a row: something is wrong with the chip or its
                  # driver. Use the processor for the rest of this session.
                  try:
-diff --git a/src/tuxtalk/parakeet_gpu_worker.py b/src/tuxtalk/parakeet_gpu_worker.py
-index e1b988c..c4d5cd6 100644
---- a/src/tuxtalk/parakeet_gpu_worker.py
-+++ b/src/tuxtalk/parakeet_gpu_worker.py
-@@ -197,7 +197,7 @@ def load_engine(engine_dir, model, device, threads):
-     lib.parakeet_full_get_segment_text.restype = C.c_char_p
-     lib.parakeet_full_get_segment_text.argtypes = [C.c_void_p, C.c_int]
- 
--    ctx = lib.parakeet_init_from_file_with_params(model.encode(), _ContextParams(True, device))
-+    ctx = lib.parakeet_init_from_file_with_params(model.encode(), _ContextParams(device >= 0, max(device, 0)))
-     if not ctx:
-         raise RuntimeError(f"the engine could not load {os.path.basename(model)}")
-     params = lib.parakeet_full_default_params(0)        # PARAKEET_SAMPLING_GREEDY
-@@ -282,7 +282,8 @@ def main(argv):
-         # 7 s for the first 22 s one on an RTX 4070 Super. The driver keeps
-         # them on disk after that, so this costs about 0.3 s on later starts,
-         # and nobody's first long dictation stalls for seconds.
--        for seconds in WARM_UP_SECONDS:
-+        # The processor has no shaders to set up, and takes seconds over 90 s.
-+        for seconds in WARM_UP_SECONDS if device >= 0 else WARM_UP_SECONDS[:1]:
-             transcribe(bytes(SAMPLE_RATE * seconds * 4))
-     except Exception as e:
-         write_reply(out, {"error": str(e)})
-diff --git a/src/tuxtalk/parakeet_ultra.py b/src/tuxtalk/parakeet_ultra.py
-index 9489da6..bb7babc 100644
---- a/src/tuxtalk/parakeet_ultra.py
-+++ b/src/tuxtalk/parakeet_ultra.py
+diff --git a/src/tuxtalk/engines/parakeet_ultra.py b/src/tuxtalk/engines/parakeet_ultra.py
+index 977435c..092417c 100644
+--- a/src/tuxtalk/engines/parakeet_ultra.py
++++ b/src/tuxtalk/engines/parakeet_ultra.py
 @@ -59,11 +59,10 @@ def _path(name):
  
  
@@ -465,24 +452,32 @@ index 9489da6..bb7babc 100644
  
  
  def cpu_dir():
-diff --git a/src/tuxtalk/recommend.py b/src/tuxtalk/recommend.py
-index 94a0a83..4476ad7 100644
---- a/src/tuxtalk/recommend.py
-+++ b/src/tuxtalk/recommend.py
-@@ -69,7 +69,7 @@ _DOWNLOAD = {
-     (PARAKEET, "vulkan"): "700 MB",
-     (PARAKEET, "cpu"): "670 MB",
+diff --git a/src/tuxtalk/engines/recommend.py b/src/tuxtalk/engines/recommend.py
+index 7f284a5..84b2fcd 100644
+--- a/src/tuxtalk/engines/recommend.py
++++ b/src/tuxtalk/engines/recommend.py
+@@ -36,7 +36,7 @@ _DOWNLOAD = {
+     (PARAKEET_MODEL, "vulkan"): "700 MB",
+     (PARAKEET_MODEL, "cpu"): "670 MB",
      ("small", "vulkan"): "290 MB",
 -    ("small", "cpu"): "490 MB",
 +    ("small", "cpu"): "260 MB",
      ("large-v3", "vulkan"): "1.1 GB",
  }
  
-diff --git a/src/tuxtalk/whisper_vulkan.py b/src/tuxtalk/whisper_vulkan.py
-index 68330b2..c7aab8c 100644
---- a/src/tuxtalk/whisper_vulkan.py
-+++ b/src/tuxtalk/whisper_vulkan.py
-@@ -138,7 +138,10 @@ def is_offered() -> bool:
+diff --git a/src/tuxtalk/engines/whisper_vulkan.py b/src/tuxtalk/engines/whisper_vulkan.py
+index 7def49c..b001837 100644
+--- a/src/tuxtalk/engines/whisper_vulkan.py
++++ b/src/tuxtalk/engines/whisper_vulkan.py
+@@ -44,7 +44,6 @@ import wave
+ import numpy as np
+ 
+ from tuxtalk import engine_process
+-from tuxtalk.engines import model_download
+ from tuxtalk.engines import graphics_cards, parakeet_ultra
+ from tuxtalk.i18n import tr
+ from tuxtalk.logger import setup_logger
+@@ -140,7 +139,10 @@ def is_offered() -> bool:
      """Show "Vulkan (any GPU)" as a device choice? Any AMD, Intel or NVIDIA
      chip with a Vulkan driver (NVIDIA's own driver includes one)."""
      vendors = graphics_vendors()
@@ -494,7 +489,7 @@ index 68330b2..c7aab8c 100644
  
  
  # --- Where things live ---------------------------------------------------------
-@@ -159,25 +162,13 @@ def _engines_root():
+@@ -161,25 +163,13 @@ def _engines_root():
  
  
  def _engine_dir():
@@ -524,7 +519,16 @@ index 68330b2..c7aab8c 100644
  
  
  def engine_dir():
-@@ -600,18 +591,14 @@ def language_scores(reply):
+@@ -378,6 +368,8 @@ def make_model_download_func(model_name):
+     """DownloadTask function: fetch *model_name*'s whisper.cpp file."""
+     if is_parakeet(model_name):
+         return parakeet_ultra.make_download_func("vulkan")
++    # Not at the top: model_download imports this module
++    from tuxtalk.engines import model_download
+     return model_download.make_model_download_func(
+         f"whisper-vulkan-{model_name}", repo_id=model_repo(model_name),
+         only_files=(MODEL_FILES[model_name][0],))
+@@ -610,18 +602,14 @@ def language_scores(reply):
  
  
  def _kill_orphaned_servers():
@@ -547,7 +551,7 @@ index 68330b2..c7aab8c 100644
  
      def __init__(self, model_name, device_index, threads=None):
          """Start whisper-server for *model_name* on graphics card
-@@ -658,7 +645,8 @@ class VulkanWhisperModel:
+@@ -668,7 +656,8 @@ class VulkanWhisperModel:
              [server, "-m", model_path(self.model_name),
               "--host", "127.0.0.1", "--port", str(self._port),
               "--request-path", self._path,
@@ -557,3 +561,51 @@ index 68330b2..c7aab8c 100644
              {**_engine_env(folder), "WHISPER_API_KEY": self._key})
          self._proc = self._launcher.popen(command, stdout=subprocess.DEVNULL,
                                            stderr=subprocess.PIPE, env=env)
+diff --git a/src/tuxtalk/parakeet_gpu_worker.py b/src/tuxtalk/parakeet_gpu_worker.py
+index eda0cc3..ad89c19 100644
+--- a/src/tuxtalk/parakeet_gpu_worker.py
++++ b/src/tuxtalk/parakeet_gpu_worker.py
+@@ -206,7 +206,7 @@ def load_engine(engine_dir, model, device, threads):
+     lib.parakeet_full_get_segment_text.restype = C.c_char_p
+     lib.parakeet_full_get_segment_text.argtypes = [C.c_void_p, C.c_int]
+ 
+-    ctx = lib.parakeet_init_from_file_with_params(model.encode(), _ContextParams(True, device))
++    ctx = lib.parakeet_init_from_file_with_params(model.encode(), _ContextParams(device >= 0, max(device, 0)))
+     if not ctx:
+         raise RuntimeError(f"the engine could not load {os.path.basename(model)}")
+     params = lib.parakeet_full_default_params(0)        # PARAKEET_SAMPLING_GREEDY
+@@ -293,7 +293,8 @@ def main(argv):
+         # 7 s for the first 22 s one on an RTX 4070 Super. The driver keeps
+         # them on disk after that, so this costs about 0.3 s on later starts,
+         # and nobody's first long dictation stalls for seconds.
+-        for seconds in WARM_UP_SECONDS:
++        # The processor has no shaders to set up, and takes seconds over 90 s.
++        for seconds in WARM_UP_SECONDS if device >= 0 else WARM_UP_SECONDS[:1]:
+             transcribe(bytes(SAMPLE_RATE * seconds * 4))
+     except Exception as e:
+         write_reply(out, {"error": str(e)})
+diff --git a/src/tuxtalk/service/engine.py b/src/tuxtalk/service/engine.py
+index fd0b10c..4e94f39 100644
+--- a/src/tuxtalk/service/engine.py
++++ b/src/tuxtalk/service/engine.py
+@@ -76,9 +76,8 @@ def _transcribe_vulkan(engine, audio_f32, language, limit_to, words_prompt, star
+     raw = engine.transcribe(audio_f32, language, prompt=words_prompt or None,
+                             limit_to=limit_to)
+     heard = getattr(raw, "language", None)
+-    logger.info(f"TIMING: Transcription completed in {time.monotonic() - started:.2f}s "
+-                "(Vulkan GPU)")
+-    logger.info(f"Raw transcription (Vulkan GPU): {live.loggable(raw)}")
++    logger.info(f"TIMING: Transcription completed in {time.monotonic() - started:.2f}s (whisper.cpp)")
++    logger.info(f"Raw transcription (whisper.cpp): {live.loggable(raw)}")
+     # whisper.cpp's no-speech score isn't reliable (0.90 on clear speech,
+     # 0.00 on silence, see whisper_vulkan.parse_result), so the voice
+     # detector's verdict on the recording stands in for it. With nobody
+@@ -119,7 +118,7 @@ def _transcribe_parakeet(engine, audio_f32, started, languages):
+     steer(engine, live.words)
+     keep_to(engine, languages)
+     raw = engine.recognize(audio_f32)
+-    where = " on GPU" if isinstance(engine, ParakeetGpuModel) else ""
++    where = " on GPU" if getattr(engine, "device_index", None) is not None else ""
+     logger.info(f"TIMING: Transcription completed in {time.monotonic() - started:.2f}s "
+                 f"(Parakeet{where})")
+     logger.info(f"Raw transcription (Parakeet): {live.loggable(raw)}")
