@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<repomd xmlns="http://linux.duke.edu/metadata/repo" xmlns:rpm="http://linux.duke.edu/metadata/rpm">
+  <revision>1798901348</revision>
+  <data type="primary">
+    <checksum type="sha256">35a8a1736f95f90e1ee7db22e75f482bb27bc13549673bec2135ed800fa21289</checksum>
+    <open-checksum type="sha256">c1f52b12d81ff2bbbebcde952c0f22f524b58ba567d313cf8b478b89e5c1d60b</open-checksum>
+    <location href="repodata/35a8a1736f95f90e1ee7db22e75f482bb27bc13549673bec2135ed800fa21289-primary.xml.zst"/>
+    <timestamp>1798901348</timestamp>
+    <size>302629</size>
+    <open-size>7825702</open-size>
+  </data>
+  <data type="filelists">
+    <checksum type="sha256">8620df520dc4cfba79236759dccc55e69edc82d72100ae01fa738f534bb6dcc2</checksum>
+    <open-checksum type="sha256">3305ac50bd5d8422af920993d565ec67b9482ddf70b5b4815757eb7ad3a18a67</open-checksum>
+    <location href="repodata/8620df520dc4cfba79236759dccc55e69edc82d72100ae01fa738f534bb6dcc2-filelists.xml.zst"/>
+    <timestamp>1798901348</timestamp>
+    <size>441646</size>
+    <open-size>9118253</open-size>
+  </data>
+  <data type="other">
+    <checksum type="sha256">f76cb0836faa812a60dee7d1eb52e0c3fc665912140a10ec86f8b773ee43795e</checksum>
+    <open-checksum type="sha256">19d85e470a9942ab20413bc5987c9cd768ffebad55c8370e4841298909b2eafb</open-checksum>
+    <location href="repodata/f76cb0836faa812a60dee7d1eb52e0c3fc665912140a10ec86f8b773ee43795e-other.xml.zst"/>
+    <timestamp>1798901348</timestamp>
+    <size>31292</size>
+    <open-size>1852903</open-size>
+  </data>
+  <data type="appstream">
+    <checksum type="sha256">5248bf1d68dbd119fe24dc50ecdd24d448a237ef60c88391ca9605277630dc2c</checksum>
+    <open-checksum type="sha256">357652f89a78e5ec2ea182b7967441ba0d759394884f24c8663362ba5d598b0c</open-checksum>
+    <location href="repodata/5248bf1d68dbd119fe24dc50ecdd24d448a237ef60c88391ca9605277630dc2c-appstream.xml.gz"/>
+    <timestamp>1798901350</timestamp>
+    <size>24231</size>
+    <open-size>90315</open-size>
+  </data>
+  <data type="appstream-icons">
+    <checksum type="sha256">470d8a9ba20d5397ba1a45434bf6be2cd87f90d843afeac5b6edf3ccf741466f</checksum>
+    <open-checksum type="sha256">ab4f4c0a7bf90c78006e20fe8ec954a9f53673d4ff14d1248936f96d58e8527c</open-checksum>
+    <location href="repodata/470d8a9ba20d5397ba1a45434bf6be2cd87f90d843afeac5b6edf3ccf741466f-appstream-icons.tar.gz"/>
+    <timestamp>1798901350</timestamp>
+    <size>234849</size>
+    <open-size>276480</open-size>
+  </data>
+</repomd>
